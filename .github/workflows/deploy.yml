@@ -23,7 +23,9 @@ jobs:
 
       - name: Build Backend
         working-directory: /var/www/E-Mark/Backend
-        run: ./mvnw clean package -DskipTests
+        run: |
+          chmod +x mvnw
+          ./mvnw clean package -DskipTests
 
       - name: Build Frontend
         working-directory: /var/www/E-Mark/FrontEnd
