@@ -3,8 +3,7 @@ name: Deploy E-Mark
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
 
 concurrency:
   group: e-mark-production
@@ -12,10 +11,11 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: self-hosted
+    runs-on: [self-hosted, Linux, ARM64]
+    timeout-minutes: 20
 
     steps:
-      - name: Update source
+      - name: Update Source
         working-directory: /var/www/E-Mark
         run: |
           git fetch origin main
@@ -23,9 +23,7 @@ jobs:
 
       - name: Build Backend
         working-directory: /var/www/E-Mark/Backend
-        run: |
-          chmod +x mvnw
-          ./mvnw clean package -DskipTests
+        run: ./mvnw clean package -DskipTests
 
       - name: Build Frontend
         working-directory: /var/www/E-Mark/FrontEnd
@@ -33,31 +31,20 @@ jobs:
           yarn install --frozen-lockfile
           yarn build
 
-      - name: Restore SELinux contexts
-        run: |
-          sudo restorecon -v \
-            /var/www/E-Mark/Backend/target/Marketplace_Management-0.0.1-SNAPSHOT.jar
-
-          sudo restorecon -RF \
-            /var/www/E-Mark/FrontEnd/dist
-
       - name: Restart Backend
         run: |
-          sudo systemctl restart e-mark-be.service
-          sudo systemctl is-active --quiet e-mark-be.service
+          sudo -n systemctl restart e-mark-be.service
+          sudo -n systemctl is-active --quiet e-mark-be.service
 
-      - name: Validate Backend
+      - name: Health Check
         run: |
           for i in {1..30}; do
-            if curl --fail --silent \
-              http://127.0.0.1:8083/api/products \
-              > /dev/null; then
+            if curl -fsS http://127.0.0.1:8083/api/products > /dev/null 2>&1; then
               echo "Backend is healthy"
               exit 0
             fi
-
             sleep 2
           done
 
-          sudo journalctl -u e-mark-be.service -n 50 --no-pager
+          journalctl -u e-mark-be.service -n 50 --no-pager
           exit 1
