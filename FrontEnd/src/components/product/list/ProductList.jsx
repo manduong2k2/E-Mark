@@ -1,5 +1,5 @@
 // src/components/product/ProductList.jsx
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import ProductCard from '../card/ProductCard';
 import ProductVariantPopup from '../popup/ProductVariantPopup';
 import { productService } from '../../../services/productService';
@@ -12,7 +12,10 @@ function ProductList({ categoryIds = EMPTY_ARRAY, brandId = null, searchQuery: i
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
+  const searchQuery = initialSearchQuery;
+  const categoryKey = JSON.stringify([...new Set(categoryIds)].sort());
+  const filterKey = JSON.stringify([categoryKey, brandId, vendorId, searchQuery]);
+  const [previousFilterKey, setPreviousFilterKey] = useState(filterKey);
   const [sortBy, setSortBy] = useState('updatedAt');
   const [sortOrder, setSortOrder] = useState('desc');
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -25,10 +28,18 @@ function ProductList({ categoryIds = EMPTY_ARRAY, brandId = null, searchQuery: i
     hasPrevious: false,
   });
 
+  // Reset before the request effect runs so new filters never use the old page.
+  if (previousFilterKey !== filterKey) {
+    setPreviousFilterKey(filterKey);
+    setPagination(previous => ({ ...previous, currentPage: 0 }));
+  }
+
   useEffect(() => {
+    let cancelled = false;
     async function fetchProducts() {
       try {
         setLoading(true);
+        setError(null);
         const params = {
           page: pagination.currentPage,
           size: pagination.pageSize,
@@ -36,8 +47,9 @@ function ProductList({ categoryIds = EMPTY_ARRAY, brandId = null, searchQuery: i
           sortOrder: sortOrder,
         };
 
-        if (categoryIds.length > 0) {
-          params.categoryIds = categoryIds;
+        const selectedCategoryIds = JSON.parse(categoryKey);
+        if (selectedCategoryIds.length > 0) {
+          params.categoryIds = selectedCategoryIds;
         }
 
         if (brandId) {
@@ -53,34 +65,25 @@ function ProductList({ categoryIds = EMPTY_ARRAY, brandId = null, searchQuery: i
         }
 
         const response = await productService.getAll(params);
+        if (cancelled) return;
+        if (!response.ok || !Array.isArray(response.data?.data) || !response.data.pagination) {
+          throw new Error('Cannot load products');
+        }
         setProducts(response.data.data);
         setPagination(response.data.pagination);
-      } catch (err) {
-        setError('Cannot load products');
+      } catch {
+        if (!cancelled) setError('Cannot load products');
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
     fetchProducts();
-  }, [categoryIds, brandId, vendorId, searchQuery, sortBy, sortOrder, pagination.currentPage]);
-
-  useEffect(() => {
-    setSearchQuery(initialSearchQuery);
-  }, [initialSearchQuery]);
+    return () => { cancelled = true; };
+  }, [categoryKey, brandId, vendorId, searchQuery, sortBy, sortOrder, pagination.currentPage, pagination.pageSize]);
 
   const handlePageChange = (newPage) => {
     setPagination(prev => ({ ...prev, currentPage: newPage }));
-  };
-
-  const handleSearchChange = (e) => {
-    setSearchQuery(e.target.value);
-    setPagination(prev => ({ ...prev, currentPage: 0 }));
-  };
-
-  const handleSearchClear = () => {
-    setSearchQuery('');
-    setPagination(prev => ({ ...prev, currentPage: 0 }));
   };
 
   const handleSort = (field) => {

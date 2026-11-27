@@ -1,6 +1,7 @@
 package com.Marketplace_Management.Shared;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -23,6 +24,7 @@ class UuidConstraintTest {
 
     record Single(@Uuid String id) {}
     record Many(List<@Uuid String> ids) {}
+    record CustomMessage(@Uuid(message = "Address ID must be a valid id") String id) {}
 
     @BeforeAll
     static void setUp() {
@@ -48,16 +50,42 @@ class UuidConstraintTest {
     }
 
     @Test
-    void rejectsOtherVersions_nil_andGarbage() {
-        assertEquals(false, valid("6ba7b810-9dad-11d1-80b4-00c04fd430c8")); // v1
-        assertEquals(false, valid("00000000-0000-0000-0000-000000000000")); // nil
-        assertEquals(false, valid("not-a-uuid"));
-        assertEquals("Must be a valid id", validator.validate(new Single("x")).iterator().next().getMessage());
+    void acceptsCorrectedV7SeedId() {
+        UUID seededBrandId = UUID.fromString("01a215c5-9147-71ef-93d8-ce15bcce70e4");
+        assertEquals(7, seededBrandId.version());
+        assertEquals(2, seededBrandId.variant());
+        assertTrue(valid(seededBrandId.toString()));
+    }
+
+    @Test
+    void rejectsOtherVersionsAndInvalidSeedIds() {
+        String seededBrandId = "1ef93d8c-e15b-cce7-0e44-518bec8d7f52";
+        assertFalse(valid(seededBrandId));
+        assertFalse(valid(seededBrandId.toUpperCase()));
+        assertFalse(valid("6ba7b810-9dad-11d1-80b4-00c04fd430c8")); // v1
+        assertFalse(valid("1ef93d8c-e15b-8ce7-8e44-518bec8d7f52")); // v8
+    }
+
+    @Test
+    void rejectsNilMalformedAndNonCanonicalIds() {
+        for (String id : List.of(
+                "00000000-0000-0000-0000-000000000000", "", " ", "not-a-uuid",
+                "1-1-1-1-1", "1ef93d8ce15bcce70e44518bec8d7f52",
+                "{1ef93d8c-e15b-cce7-0e44-518bec8d7f52}",
+                "1ef93d8c-e15b-cce7-0e44-518bec8d7f5g",
+                " 1ef93d8c-e15b-cce7-0e44-518bec8d7f52",
+                "1ef93d8c-e15b-cce7-0e44-518bec8d7f52 ",
+                "1ef93d8c-e15b-cce7-0e44-518bec8d7f52\n")) {
+            assertFalse(valid(id), () -> "Unexpectedly accepted: " + id);
+        }
+        assertEquals("Must be a valid uuid", validator.validate(new Single("x")).iterator().next().getMessage());
+        assertEquals("Address ID must be a valid id", validator.validate(new CustomMessage("x")).iterator().next().getMessage());
     }
 
     @Test
     void worksOnListElements() {
         assertTrue(validator.validate(new Many(List.of(UuidV7.generate().toString()))).isEmpty());
+        assertEquals(1, validator.validate(new Many(List.of("1ef93d8c-e15b-cce7-0e44-518bec8d7f52"))).size());
         assertEquals(1, validator.validate(new Many(List.of(UuidV7.generate().toString(), "oops"))).size());
     }
 }

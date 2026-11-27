@@ -26,7 +26,7 @@ import jakarta.validation.ReportAsSingleViolation;
         allowNil = false,
         letterCase = org.hibernate.validator.constraints.UUID.LetterCase.INSENSITIVE)
 public @interface Uuid {
-    String message() default "Must be a valid id";
+    String message() default "Must be a valid uuid";
 
     Class<?>[] groups() default {};
 
