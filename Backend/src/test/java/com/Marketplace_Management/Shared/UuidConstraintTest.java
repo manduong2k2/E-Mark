@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterAll;
@@ -42,10 +43,10 @@ class UuidConstraintTest {
     }
 
     @Test
-    void acceptsV7_andLegacyV4() {
+    void acceptsV7AndLegacyV4() {
         assertTrue(valid(UuidV7.generate().toString()));
         assertTrue(valid(UUID.randomUUID().toString()));
-        assertTrue(valid(UuidV7.generate().toString().toUpperCase()));
+        assertTrue(valid(UuidV7.generate().toString().toUpperCase(Locale.ROOT)));
         assertTrue(valid(null)); // optional unless combined with @NotNull
     }
 
@@ -61,7 +62,7 @@ class UuidConstraintTest {
     void rejectsOtherVersionsAndInvalidSeedIds() {
         String seededBrandId = "1ef93d8c-e15b-cce7-0e44-518bec8d7f52";
         assertFalse(valid(seededBrandId));
-        assertFalse(valid(seededBrandId.toUpperCase()));
+        assertFalse(valid(seededBrandId.toUpperCase(Locale.ROOT)));
         assertFalse(valid("6ba7b810-9dad-11d1-80b4-00c04fd430c8")); // v1
         assertFalse(valid("1ef93d8c-e15b-8ce7-8e44-518bec8d7f52")); // v8
     }

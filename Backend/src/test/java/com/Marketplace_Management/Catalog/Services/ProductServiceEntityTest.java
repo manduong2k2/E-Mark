@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -38,6 +39,7 @@ import com.Marketplace_Management.Catalog.Entities.ProductAttribute;
 import com.Marketplace_Management.Catalog.Entities.ProductAttributeValue;
 import com.Marketplace_Management.Catalog.Entities.Product;
 import com.Marketplace_Management.Catalog.Entities.ProductVariant;
+import com.Marketplace_Management.Catalog.Factories.ProductResponseFactory;
 import com.Marketplace_Management.Shared.Contracts.IEventPublisher;
 import com.Marketplace_Management.Shared.Contracts.IFileService;
 import com.Marketplace_Management.Shared.Entities.File;
@@ -54,6 +56,7 @@ class ProductServiceEntityTest {
     @Mock IFileService fileService;
     @Mock IVendorService vendorService;
     @Mock IProductFactory productFactory;
+    @Spy ProductResponseFactory productResponseFactory;
     @InjectMocks ProductService service;
 
     @BeforeEach

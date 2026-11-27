@@ -9,8 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import com.Marketplace_Management.Catalog.Constants.ProductStatusEnum;
 import com.Marketplace_Management.Catalog.Contracts.IBrandRepository;
@@ -30,15 +29,12 @@ import com.Marketplace_Management.Shared.Security.SecurityUtils;
 import com.Marketplace_Management.Vendor.Contracts.IVendorService;
 import com.Marketplace_Management.Vendor.DTOs.Response.VendorResponse;
 
-@Service 
+@Component
 public class ProductFactory implements IProductFactory{
     private final IBrandRepository brandRepository;
     private final ICategoryRepository categoryRepository;
     private final IFileService fileService;
     private final IVendorService vendorService;
-
-    @Value("${spring.application.base-url}")
-    private String baseUrl;
 
     public ProductFactory(IFileService fileService, IBrandRepository brandRepository, 
             ICategoryRepository categoryRepository, IVendorService vendorService) {
@@ -48,6 +44,7 @@ public class ProductFactory implements IProductFactory{
         this.vendorService = vendorService;
     }
 
+    @Override
     public Product create(CreateProductCommand command) throws IOException {
         VendorResponse vendor = command.getVendorId() != null && SecurityUtils.isAdmin()
                 ? vendorService.getById(command.getVendorId())

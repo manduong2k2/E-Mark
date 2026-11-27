@@ -3,13 +3,14 @@ package com.Marketplace_Management.Catalog.DTOs.Response;
 import java.util.List;
 import java.util.UUID;
 
+import com.Marketplace_Management.Catalog.Entities.Product;
 import com.Marketplace_Management.Catalog.Entities.ProductVariant;
+import com.Marketplace_Management.Shared.Utils.Helpers.UrlHelper;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import com.Marketplace_Management.Shared.Utils.Helpers.UrlHelper;
 
 @Data
 @NoArgsConstructor // For Jackson deserialization
@@ -34,7 +35,7 @@ public class ProductVariantResponse {
         this.stock = variant.getStock();
         this.price = variant.getPrice();
         this.images = variant.getImages() != null ? variant.getImages().stream().map(image -> image.getUrl()).toList() : null;
-        this.product = variant.getProduct() != null ? new ProductResponse(variant.getProduct(), false) : null;
+        this.product = variant.getProduct() != null ? this.formatProduct(variant.getProduct()) : null;
     }
 
     public ProductVariantResponse withUrl(String url) {
@@ -43,5 +44,20 @@ public class ProductVariantResponse {
             this.product.withUrl(url);
         }
         return this;
+    }
+
+    private ProductResponse formatProduct(Product product) {
+        return ProductResponse.builder()
+                .id(product.getId())
+                .name(product.getName())
+                .brand(product.getBrand() != null ? new BrandResponse(product.getBrand()) : null)
+                .categories(product.getCategories() != null
+                        ? product.getCategories().stream().map(CategoryResponse::new).toList()
+                        : null)
+                .description(product.getDescription())
+                .status(product.getStatus())
+                .vendorId(product.getVendorId())
+                .variants(null) // Exclude variants to avoid circular reference
+                .build();
     }
 }

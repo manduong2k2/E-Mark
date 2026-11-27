@@ -38,6 +38,7 @@ import com.Marketplace_Management.Catalog.Entities.ProductAttributeValue;
 import com.Marketplace_Management.Catalog.Entities.ProductVariant;
 import com.Marketplace_Management.Catalog.Events.ProductArchivedEvent;
 import com.Marketplace_Management.Catalog.Events.ProductDeletedEvent;
+import com.Marketplace_Management.Catalog.Factories.ProductResponseFactory;
 import com.Marketplace_Management.Shared.Configuration.RabbitMqQueues.ProductQueueConfig;
 import com.Marketplace_Management.Shared.Contracts.IEventPublisher;
 import com.Marketplace_Management.Shared.Contracts.IFileService;
@@ -58,13 +59,15 @@ public class ProductService implements IProductService {
     private final IFileService fileService;
     private final IVendorService vendorService;
     private final IProductFactory productFactory;
+    private final ProductResponseFactory productResponseFactory;
 
     @Value("${spring.application.base-url}")
     private String baseUrl;
 
     public ProductService(IProductRepository productRepository, IEventPublisher eventPublisher,
             IFileService fileService, IVendorService vendorService, IProductFactory productFactory,
-            IBrandRepository brandRepository, ICategoryRepository categoryRepository) {
+            IBrandRepository brandRepository, ICategoryRepository categoryRepository,
+            ProductResponseFactory productResponseFactory) {
         this.productRepository = productRepository;
         this.brandRepository = brandRepository;
         this.categoryRepository = categoryRepository;
@@ -72,6 +75,7 @@ public class ProductService implements IProductService {
         this.fileService = fileService;
         this.vendorService = vendorService;
         this.productFactory = productFactory;
+        this.productResponseFactory = productResponseFactory;
     }
 
     // @Cacheable(value = "products", key = "#command.page + '_' + #command.size +
@@ -93,7 +97,7 @@ public class ProductService implements IProductService {
             throw new ResourceNotFoundException("Product not found");
         }
 
-        ProductResponse response = new ProductResponse(product).withUrl(baseUrl);
+        ProductResponse response = this.productResponseFactory.create(product, true).withUrl(baseUrl);
         VendorResponse vendor = vendorService.getById(product.getVendorId());
         response.setVendor(vendor);
 
@@ -143,7 +147,7 @@ public class ProductService implements IProductService {
 
         Product savedProduct = productRepository.save(persistedProduct);
 
-        return new ProductResponse(savedProduct).withUrl(baseUrl).withVendor(vendor);
+        return this.productResponseFactory.create(savedProduct, true).withUrl(baseUrl).withVendor(vendor);
     }
 
     private Map<Long, ProductAttributeValue> mapPersistedAttributeValues(CreateProductCommand command, Product product) {
@@ -209,7 +213,7 @@ public class ProductService implements IProductService {
                     new EventOptions(ProductQueueConfig.PRODUCT_ARCHIVED_QUEUE, false));
         }
 
-        return new ProductResponse(savedProduct).withUrl(baseUrl);
+        return this.productResponseFactory.create(savedProduct, true).withUrl(baseUrl);
     }
 
     @Override

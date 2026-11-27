@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import com.Marketplace_Management.Catalog.Entities.Product;
 import com.Marketplace_Management.Shared.Utils.Helpers.UrlHelper;
 import com.Marketplace_Management.Vendor.DTOs.Response.VendorResponse;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
@@ -15,6 +14,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor // For Jackson deserialization
 @JsonPropertyOrder({ "id", "name", "brand", "categories", "description", "status", "vendorId", "variants" })
@@ -29,38 +29,6 @@ public class ProductResponse {
     /** Owning store; vendor (details) is only filled in on create */
     private UUID vendorId;
     private VendorResponse vendor;
-
-    public ProductResponse(Product product) {
-        this(product, true);
-    }
-
-    public ProductResponse(Product product, boolean includeVariants) {
-        if (product == null) {
-            return;
-        }
-
-        this.id = product.getId();
-        this.name = product.getName();
-        this.brand = product.getBrand() != null ? new BrandResponse(product.getBrand()) : null;
-        this.categories = product.getCategories() != null
-                ? product.getCategories().stream().map(category -> new CategoryResponse(category)).toList()
-                : null;
-        this.description = product.getDescription();
-        this.status = product.getStatus();
-        this.vendorId = product.getVendorId();
-        this.variants = includeVariants && product.getVariants() != null ? product.getVariants().stream().map(variant -> Variant.builder()
-                .id(variant.getId())
-                .name(variant.getName())
-                .sku(variant.getSku())
-                .stock(variant.getStock())
-                .price(variant.getPrice())
-                .images(variant.getImages() != null
-                        ? variant.getImages().stream()
-                                .map(image -> Variant.Image.builder().id(image.getId()).url(image.getUrl()).build())
-                                .collect(java.util.stream.Collectors.toSet())
-                        : null)
-                .build()).toList() : null;
-    }
 
     public ProductResponse withUrl(String url) {
         if (this.getVariants() != null) {
@@ -84,7 +52,7 @@ public class ProductResponse {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    private static class Variant {
+    public static class Variant {
         private UUID id;
         private String name;
         private String sku;
@@ -94,7 +62,7 @@ public class ProductResponse {
 
         @Data
         @Builder
-        private static class Image {
+        public static class Image {
             private UUID id;
             private String url;
         }

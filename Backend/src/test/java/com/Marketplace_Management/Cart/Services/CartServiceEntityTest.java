@@ -58,16 +58,24 @@ class CartServiceEntityTest {
     @Test
     void cartKeepsCheckoutAndMutationRulesOnTheEntity() {
         Cart cart = Cart.builder().build();
-        assertThrows(IllegalStateException.class, cart::checkout);
-        CartItem item = CartItem.builder().productVariantId(UUID.randomUUID()).quantity(1).build();
+        IllegalStateException emptyCheckoutError = assertThrows(IllegalStateException.class, cart::checkout);
+        assertEquals("Cannot checkout an empty cart", emptyCheckoutError.getMessage());
+        UUID variantId = UUID.randomUUID();
+        CartItem item = CartItem.builder().productVariantId(variantId).quantity(1).build();
         cart.addItem(item);
         cart.checkout();
 
         assertEquals(CartStatusEnum.CHECKED_OUT.name(), cart.getStatus());
-        assertThrows(IllegalStateException.class, cart::clear);
-        assertThrows(IllegalStateException.class, () -> cart.updateItemQuantity(item.getProductVariantId(), 2));
-        assertThrows(IllegalStateException.class, () -> cart.removeItem(item.getProductVariantId()));
-        assertThrows(IllegalStateException.class, () -> cart.addItem(item));
+        IllegalStateException clearError = assertThrows(IllegalStateException.class, cart::clear);
+        assertEquals("Cannot clear a cart with status: CHECKED_OUT", clearError.getMessage());
+        IllegalStateException updateError = assertThrows(IllegalStateException.class,
+                () -> cart.updateItemQuantity(variantId, 2));
+        assertEquals("Cannot update items in a cart with status: CHECKED_OUT", updateError.getMessage());
+        IllegalStateException removeError = assertThrows(IllegalStateException.class,
+                () -> cart.removeItem(variantId));
+        assertEquals("Cannot remove items from a cart with status: CHECKED_OUT", removeError.getMessage());
+        IllegalStateException addError = assertThrows(IllegalStateException.class, () -> cart.addItem(item));
+        assertEquals("Cannot add items to a cart with status: CHECKED_OUT", addError.getMessage());
     }
 
     @Test
@@ -107,7 +115,7 @@ class CartServiceEntityTest {
         UUID variantId = UUID.randomUUID();
         CartItem item = CartItem.builder().id(UUID.randomUUID()).productVariantId(variantId).quantity(1).build();
         cart.addItem(item);
-        when(repository.findByUserId(userId)).thenReturn(Optional.empty(), Optional.of(cart));
+        when(repository.findByUserId(userId)).thenReturn(Optional.empty()).thenReturn(Optional.of(cart));
         when(repository.create(any())).thenThrow(new DataIntegrityViolationException("Concurrent cart insert"));
         when(repository.update(cart)).thenReturn(cart);
 
