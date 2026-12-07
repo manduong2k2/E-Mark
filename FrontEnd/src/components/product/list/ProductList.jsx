@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import ProductCard from '../card/ProductCard';
 import ProductVariantPopup from '../popup/ProductVariantPopup';
+import { useProductVariantPopup } from '../popup/useProductVariantPopup';
 import { productService } from '../../../services/productService';
 import './ProductList.css';
 
@@ -18,7 +19,7 @@ function ProductList({ categoryIds = EMPTY_ARRAY, brandId = null, searchQuery: i
   const [previousFilterKey, setPreviousFilterKey] = useState(filterKey);
   const [sortBy, setSortBy] = useState('updatedAt');
   const [sortOrder, setSortOrder] = useState('desc');
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const popup = useProductVariantPopup();
   const [pagination, setPagination] = useState({
     currentPage: 0,
     pageSize: 16,
@@ -96,14 +97,6 @@ function ProductList({ categoryIds = EMPTY_ARRAY, brandId = null, searchQuery: i
     setPagination(prev => ({ ...prev, currentPage: 0 }));
   };
 
-  const handleOpenVariantPopup = (product) => {
-    setSelectedProduct(product);
-  };
-
-  const handleCloseVariantPopup = () => {
-    setSelectedProduct(null);
-  };
-
   if (loading) {
     return (
       <div className="product-list-container">
@@ -171,7 +164,8 @@ function ProductList({ categoryIds = EMPTY_ARRAY, brandId = null, searchQuery: i
               <ProductCard 
                 key={product.id} 
                 product={product} 
-                onOpenVariantPopup={handleOpenVariantPopup}
+                onOpenVariantPopup={popup.open}
+                loadingOptions={popup.loadingId === product.id}
               />
             ))}
           </div>
@@ -210,10 +204,10 @@ function ProductList({ categoryIds = EMPTY_ARRAY, brandId = null, searchQuery: i
         </>
       )}
 
-      {selectedProduct && (
+      {popup.product && (
         <ProductVariantPopup 
-          product={selectedProduct} 
-          onClose={handleCloseVariantPopup}
+          product={popup.product}
+          onClose={popup.close}
         />
       )}
     </div>

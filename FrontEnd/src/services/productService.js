@@ -8,7 +8,7 @@ export const productService = {
     return apiService.fetch(`/api/products${query ? `?${query}` : ''}`);
   },
 
-  getById: (id) => apiService.fetch(`/api/products/${id}`),
+  getById: (id, options) => apiService.fetch(`/api/products/${id}`, options),
 
   getStatuses: () => apiService.fetch('/api/products/statuses'),
 

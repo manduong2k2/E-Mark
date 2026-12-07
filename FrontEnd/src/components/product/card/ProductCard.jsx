@@ -1,12 +1,10 @@
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './ProductCard.css';
 import defaultProductImage from '../../../assets/product.png';
-import { AuthContext } from '../../../contexts/AuthContext';
 
-function ProductCard({ product, onOpenVariantPopup }) {
+function ProductCard({ product, onOpenVariantPopup, loadingOptions }) {
   const navigate = useNavigate();
-  const { user } = useContext(AuthContext);
   const { name, brand, variants } = product;
   const [isFavorite, setIsFavorite] = useState(false);
 
@@ -94,8 +92,8 @@ function ProductCard({ product, onOpenVariantPopup }) {
             )}
           </span>
 
-          <button className="btn-add-cart" onClick={handleAddToCart} title="Add to cart" aria-label="Add to cart">
-            <i className="fas fa-shopping-bag"></i>
+          <button className="btn-add-cart" onClick={handleAddToCart} disabled={loadingOptions} aria-busy={loadingOptions} title="Add to cart" aria-label="Add to cart">
+            <i className={loadingOptions ? 'fas fa-spinner fa-spin' : 'fas fa-shopping-bag'}></i>
           </button>
         </div>
       </div>

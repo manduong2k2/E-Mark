@@ -1,0 +1,34 @@
+.purchase-option-group {
+  border: 0;
+  margin: 16px 0;
+  padding: 0;
+  min-width: 0;
+}
+.purchase-option-group legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.purchase-option-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.purchase-option-values button {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--master-border, #cbd5e1);
+  border-radius: 8px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+.purchase-option-values button[aria-pressed="true"] {
+  background: var(--master-color, #2563eb);
+  border-color: var(--master-color, #2563eb);
+  color: white;
+}
+.purchase-option-values button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}

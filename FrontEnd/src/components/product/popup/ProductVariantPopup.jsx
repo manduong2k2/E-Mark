@@ -4,6 +4,8 @@ import { AuthContext } from '../../../contexts/AuthContext';
 import { CartContext } from '../../../contexts/CartContext';
 import { showSuccess, showError } from '../../master/popup';
 import { useNavigate } from 'react-router-dom';
+import ProductOptionPicker from '../options/ProductOptionPicker';
+import { initialVariant } from '../options/purchaseOptions';
 import './ProductVariantPopup.css';
 
 // Fallback images for localhost URLs
@@ -13,14 +15,12 @@ const FALLBACK_IMAGES = [
   "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?auto=format&fit=crop&w=800&q=80"
 ];
 
-function ProductVariantPopup({ product, onClose }) {
+function ProductVariantPopup({ product, initialVariantId, onClose }) {
   const { user } = useContext(AuthContext);
   const { setCart } = useContext(CartContext);
   const navigate = useNavigate();
   
-  const [selectedVariant, setSelectedVariant] = useState(
-    product.variants && product.variants.length > 0 ? product.variants[0] : null
-  );
+  const [selectedVariant, setSelectedVariant] = useState(() => initialVariant(product.variants ?? [], initialVariantId));
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
@@ -45,7 +45,7 @@ function ProductVariantPopup({ product, onClose }) {
   };
 
   const images = getImages();
-  const currentImage = images[currentImageIndex];
+  const currentImage = images[currentImageIndex] || FALLBACK_IMAGES[0];
 
   const price = selectedVariant?.price || 0;
   const stock = selectedVariant?.stock || 0;
@@ -169,24 +169,8 @@ function ProductVariantPopup({ product, onClose }) {
               </div>
             </div>
 
-            {/* Variant selection */}
-            {product.variants?.length > 0 && (
-              <div className="popup-variants-wrapper">
-                <div className="popup-variant-title">Select variant</div>
-                <div className="popup-variant-pills">
-                  {product.variants.map(variant => (
-                    <button
-                      key={variant.id}
-                      className={`popup-variant-pill ${selectedVariant?.id === variant.id ? 'active' : ''}`}
-                      onClick={() => handleVariantChange(variant)}
-                      disabled={adding}
-                    >
-                      {variant.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            <ProductOptionPicker product={product} selectedVariant={selectedVariant}
+              onChange={handleVariantChange} disabled={adding} />
 
             {/* Quantity & Action CTAs */}
             <div className="popup-actions-row">

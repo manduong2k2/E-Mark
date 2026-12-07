@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { brandService } from '../../services/brandService';
 import { productService } from '../../services/productService';
 import ProductVariantPopup from '../../components/product/popup/ProductVariantPopup';
+import { useProductVariantPopup } from '../../components/product/popup/useProductVariantPopup';
 import defaultProductImage from '../../assets/product.png';
 import './BrandDetailPage.css';
 
@@ -54,7 +55,7 @@ function BrandDetailsIcon({ name }) {
   );
 }
 
-function BrandDetailsProductCard({ product, onChoose }) {
+function BrandDetailsProductCard({ product, onChoose, loadingOptions }) {
   const variants = product.variants || [];
   const image = variants
     .flatMap((variant) => variant.images || [])
@@ -127,10 +128,11 @@ function BrandDetailsProductCard({ product, onChoose }) {
             className="brand-details-card-action"
             type="button"
             onClick={() => onChoose(product)}
-            disabled={!inStock}
+            disabled={!inStock || loadingOptions}
+            aria-busy={loadingOptions}
             aria-label={`Choose options for ${product.name}`}
           >
-            <BrandDetailsIcon name="bag" />
+            {loadingOptions ? <i className="fas fa-spinner fa-spin" /> : <BrandDetailsIcon name="bag" />}
           </button>
         </div>
       </div>
@@ -204,7 +206,7 @@ function BrandDetailsContent({ brandId }) {
   const [draftSearch, setDraftSearch] = useState('');
   const [query, setQuery] = useState({ page: 0, search: '', sort: 'newest' });
   const [reloadVersion, setReloadVersion] = useState(0);
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const popup = useProductVariantPopup();
   const [failedLogo, setFailedLogo] = useState(null);
   const { page, search, sort } = query;
 
@@ -591,7 +593,8 @@ function BrandDetailsContent({ brandId }) {
                     <BrandDetailsProductCard
                       key={product.id}
                       product={product}
-                      onChoose={setSelectedProduct}
+                      onChoose={popup.open}
+                      loadingOptions={popup.loadingId === product.id}
                     />
                   ))}
                 </div>
@@ -662,10 +665,10 @@ function BrandDetailsContent({ brandId }) {
           </>
         )}
       </div>
-      {selectedProduct && (
+      {popup.product && (
         <ProductVariantPopup
-          product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
+          product={popup.product}
+          onClose={popup.close}
         />
       )}
     </>
