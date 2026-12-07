@@ -4,6 +4,8 @@ import SearchableVendorSelect from '../../vendor/select/SearchableVendorSelect';
 import ProductOptionsEditor from './ProductOptionsEditor';
 import { retainOptionSelections, selectOptionValue, validateProductOptions } from './productOptions';
 import { cloneProductVariant } from './productVariants';
+import { createProductFormValues } from './productFormValues';
+import { API_URL } from '../../../configs/constants';
 import './ProductForm.css';
 
 const FORM_STEPS = [
@@ -35,39 +37,8 @@ function ProductFormFields({
 }) {
   const defaultStatus = statuses.length > 0 ? statuses[0] : '';
 
-  const [formData, setFormData] = useState(() => ({
-    name: product?.name || '',
-    description: product?.description || '',
-    brandId: product?.brandId || product?.brand?.id || '',
-    vendorId: product?.vendorId || product?.vendor?.id || '',
-    categoryIds: product?.categoryIds || product?.categories?.map((c) => c.id) || [],
-    status: product?.status || defaultStatus,
-    attributes: [],
-    variants: product?.variants?.length ? product.variants.map((v) => ({
-      ...v,
-      tempId: v.id || v.tempId || Date.now() + Math.random(),
-      name: v.name || '',
-      price: v.price ?? '',
-      stock: v.stock ?? '',
-      sku: v.sku || '',
-      images: Array.isArray(v.images) ? v.images.map(image => ({
-        type: 'existing',
-        id: typeof image === 'string' ? null : image.id,
-        url: typeof image === 'string' ? image : image.url,
-      })) : [],
-      attributeValueIds: [],
-    })) : [
-        {
-          tempId: Date.now() + Math.random(),
-          name: '',
-          price: '',
-          stock: '',
-          sku: '',
-          images: [],
-          attributeValueIds: [],
-        },
-      ],
-  }));
+  const [formData, setFormData] = useState(() =>
+    createProductFormValues(product, { defaultStatus, baseUrl: API_URL }));
 
   const [errors, setErrors] = useState({});
   const [activeStep, setActiveStep] = useState('basic');
@@ -161,7 +132,7 @@ function ProductFormFields({
   };
 
   const validate = () => {
-    const newErrors = product ? {} : validateProductOptions(formData.attributes, formData.variants);
+    const newErrors = validateProductOptions(formData.attributes, formData.variants);
     if (!formData.name.trim()) newErrors.name = 'Product name is required';
     if (!formData.brandId) newErrors.brandId = 'Please select a brand';
 
@@ -461,15 +432,8 @@ function ProductFormFields({
 
           <div className="product-form-panel" role="tabpanel" id={`${formId}-panel-options`}
             aria-labelledby={`${formId}-tab-options`} hidden={activeStep !== 'options'}>
-            {!product ? (
-              <ProductOptionsEditor attributes={formData.attributes} onChange={handleOptionsChange}
-                errors={errors} disabled={loading} />
-            ) : (
-              <section className="form-section">
-                <h3 className="section-title">Product Options</h3>
-                <p className="section-subtitle">Options can be configured when creating a product.</p>
-              </section>
-            )}
+            <ProductOptionsEditor attributes={formData.attributes} onChange={handleOptionsChange}
+              errors={errors} disabled={loading} />
           </div>
 
           <div className="product-form-panel" role="tabpanel" id={`${formId}-panel-variants`}
@@ -592,7 +556,7 @@ function ProductFormFields({
                             </div>
                           </div>
 
-                          {!product && formData.attributes.length > 0 && (
+                          {formData.attributes.length > 0 && (
                             <fieldset className="product-variant-options" disabled={loading}>
                               <legend>Option selections</legend>
                               <div className="form-grid form-grid-2col">

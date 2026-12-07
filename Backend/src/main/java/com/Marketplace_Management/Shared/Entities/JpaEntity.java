@@ -45,15 +45,15 @@ public abstract class JpaEntity {
     }
 
     private static Class<?> entityClass(JpaEntity entity) {
-        return entity instanceof HibernateProxy proxy
+        return entity != null ? (entity instanceof HibernateProxy proxy
                 ? proxy.getHibernateLazyInitializer().getPersistentClass()
-                : entity.getClass();
+                : entity.getClass()) : null;
     }
 
     private static Object identifier(JpaEntity entity) {
-        return entity instanceof HibernateProxy proxy
+        return entity != null ? (entity instanceof HibernateProxy proxy
                 ? proxy.getHibernateLazyInitializer().getInternalIdentifier()
-                : entity.getId();
+                : entity.getId()) : null;
     }
 
     @CreationTimestamp

@@ -1,6 +1,7 @@
 package com.Marketplace_Management.Catalog.DTOs.Requests.Product;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -78,8 +79,7 @@ public class CreateProductRequest {
 
         private List<MultipartFile> images;
 
-        @Distinct
-        private List<Long> attributeValueIds;
+        private Map<String, String> attributeValues;
     }
 
     @Data
@@ -105,8 +105,6 @@ public class CreateProductRequest {
 
     @Data
     public static class CreateProductAttributeValueRequest {
-        private long tempId;
-
         @NotBlank(message = "Product attribute value is required")
         @Size(min = 1, max = 255, message = "Product attribute value must be between 1 and 255 characters")
         private String value;
@@ -128,7 +126,6 @@ public class CreateProductRequest {
                         .description(a.getDescription())
                         .values(a.getValues().stream().map(v -> 
                             CreateProductCommand.CreateProductAttributeValueCommand.builder()
-                                .tempId(v.getTempId())
                                 .value(v.getValue())
                                 .build()
                         ).toList())
@@ -141,7 +138,7 @@ public class CreateProductRequest {
                         .price(v.getPrice())
                         .stock(v.getStock())
                         .images(v.getImages())
-                        .attributeValueIds(v.getAttributeValueIds())
+                        .attributeValues(v.getAttributeValues())
                         .build()
                 ).toList())
                 .build();

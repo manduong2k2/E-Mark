@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { productService } from '../../../services/productService';
+import { brandService } from '../../../services/brandService';
 import { PageHeader, SearchBox, Pill, Pagination, EmptyState, Modal, ConfirmDialog } from '../shared/AdminUi';
 import { useApiQuery, formatCurrency } from '../shared/adminUiUtils';
 import './AdminProductsPage.css';
@@ -57,16 +58,25 @@ export default function AdminProductsPage() {
   const [detailProduct, setDetailProduct] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
-  // Fetch all products once (client-side filtering)
-  const { response, loading, reload } = useApiQuery(() => productService.getAll({ page: 0, size: 999 }), 'all-products');
+  // Brand filtering runs on the server; search, status and pagination use the returned products.
+  const productParams = { page: 0, size: 999 };
+  if (brandFilter !== 'ALL') productParams.brandId = brandFilter;
+  const { response, loading, reload } = useApiQuery(
+    () => productService.getAll(productParams),
+    JSON.stringify(productParams),
+  );
   const allProducts = useMemo(() => response?.data?.data || [], [response]);
-  const error = !loading && (!response || response.ok === false) ? 'Failed to load products' : null;
-
-  const brands = useMemo(() => {
-    const unique = new Set();
-    allProducts.forEach(p => { if (p.brand?.name) unique.add(p.brand.name); });
-    return Array.from(unique).sort();
-  }, [allProducts]);
+  const { response: brandsResponse, loading: loadingBrands, reload: reloadBrands } = useApiQuery(
+    () => brandService.getAll({ page: 0, size: 999 }),
+    'product-filter-brands',
+  );
+  const brands = useMemo(() => [...(brandsResponse?.data?.data || [])]
+    .sort((a, b) => a.name.localeCompare(b.name)), [brandsResponse]);
+  const error = !loading && (!response || response.ok === false)
+    ? 'Failed to load products'
+    : !loadingBrands && (!brandsResponse || brandsResponse.ok === false)
+      ? 'Failed to load brands'
+      : null;
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -77,10 +87,9 @@ export default function AdminProductsPage() {
         p.brand?.name?.toLowerCase().includes(q)
       )) return false;
       if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
-      if (brandFilter !== 'ALL' && p.brand?.name !== brandFilter) return false;
       return true;
     });
-  }, [allProducts, searchQuery, statusFilter, brandFilter]);
+  }, [allProducts, searchQuery, statusFilter]);
 
   const stats = useMemo(() => ({
     ALL: allProducts.length,
@@ -183,7 +192,7 @@ export default function AdminProductsPage() {
         <div className="admin-products-alert" role="alert">
           <i className="bi bi-exclamation-octagon"></i>
           <span>{error}</span>
-          <button type="button" className="admin-ui-btn admin-ui-btn--ghost admin-ui-btn--sm" onClick={reload}>
+          <button type="button" className="admin-ui-btn admin-ui-btn--ghost admin-ui-btn--sm" onClick={() => { reload(); reloadBrands(); }}>
             <i className="bi bi-arrow-clockwise"></i> Retry
           </button>
         </div>
@@ -209,9 +218,9 @@ export default function AdminProductsPage() {
           ))}
         </div>
 
-        <select className="admin-ui-select" value={brandFilter} onChange={(e) => updateFilter(setBrandFilter)(e.target.value)} aria-label="Brand filter">
+        <select className="admin-ui-select" value={brandFilter} onChange={(e) => updateFilter(setBrandFilter)(e.target.value)} aria-label="Brand filter" disabled={loadingBrands || !brandsResponse?.ok}>
           <option value="ALL">All brands</option>
-          {brands.map(b => <option key={b} value={b}>{b}</option>)}
+          {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
 
         {hasFilters && (

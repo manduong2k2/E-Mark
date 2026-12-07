@@ -107,6 +107,11 @@ public class ProductRepository implements IProductRepository {
     }
 
     @Override
+    public void flush() {
+        jpaRepository.flush();
+    }
+
+    @Override
     public void delete(UUID id) {
         jpaRepository.deleteById(id);
     }

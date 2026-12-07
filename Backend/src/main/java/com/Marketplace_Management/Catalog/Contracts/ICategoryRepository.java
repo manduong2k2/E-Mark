@@ -1,5 +1,6 @@
 package com.Marketplace_Management.Catalog.Contracts;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,6 +14,8 @@ public interface ICategoryRepository {
     PaginatedResponse<Category> findAll(GetListCategoryCommand command);
 
     Optional<Category> findById(UUID id);
+
+    List<Category> findByIds(List<UUID> ids);
 
     Optional<Category> findByName(String name);
 

@@ -15,13 +15,13 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -57,10 +57,14 @@ class ProductServiceEntityTest {
     @Mock IVendorService vendorService;
     @Mock IProductFactory productFactory;
     @Spy ProductResponseFactory productResponseFactory;
-    @InjectMocks ProductService service;
+    ProductService service;
 
     @BeforeEach
     void setBaseUrl() {
+        var variantService = new ProductVariantService(fileService);
+        var attributeService = new ProductAttributeService(fileService, productRepository, variantService);
+        service = new ProductService(productRepository, eventPublisher, vendorService, productFactory,
+                brandRepository, categoryRepository, productResponseFactory, attributeService, variantService);
         ReflectionTestUtils.setField(service, "baseUrl", "http://api");
     }
 
@@ -189,7 +193,7 @@ class ProductServiceEntityTest {
     }
 
     @Test
-    void createRebuildsVariantKeysFromPersistedValueIdsInsteadOfTempIds() throws Exception {
+    void createBuildsVariantKeysFromMappedPersistedValues() throws Exception {
         UUID userId = UUID.randomUUID();
         VendorResponse vendor = new VendorResponse();
         vendor.setId(UUID.randomUUID());
@@ -213,19 +217,19 @@ class ProductServiceEntityTest {
                         CreateProductCommand.CreateProductAttributeCommand.builder().code("color")
                                 .values(List.of(
                                         CreateProductCommand.CreateProductAttributeValueCommand.builder()
-                                                .tempId(3001L).value("Red").build(),
+                                                .value("Red").build(),
                                         CreateProductCommand.CreateProductAttributeValueCommand.builder()
-                                                .tempId(42L).value("Blue").build()))
+                                                .value("Blue").build()))
                                 .build(),
                         CreateProductCommand.CreateProductAttributeCommand.builder().code("size")
                                 .values(List.of(CreateProductCommand.CreateProductAttributeValueCommand.builder()
-                                        .tempId(5001L).value("S").build()))
+                                        .value("S").build()))
                                 .build()))
                 .variants(List.of(
                         CreateProductCommand.CreateProductVariantCommand.builder().sku("RED-S")
-                                .attributeValueIds(List.of(5001L, 3001L)).build(),
+                                .attributeValues(Map.of("size", "S", "color", "Red")).build(),
                         CreateProductCommand.CreateProductVariantCommand.builder().sku("BLUE-S")
-                                .attributeValueIds(List.of(42L, 5001L)).build()))
+                                .attributeValues(Map.of("color", "Blue", "size", "S")).build()))
                 .build();
         when(vendorService.getByUser(userId)).thenReturn(vendor);
         when(productFactory.create(command)).thenReturn(product);
@@ -249,7 +253,7 @@ class ProductServiceEntityTest {
     }
 
     @Test
-    void createRejectsUnknownAttributeValueTempId() throws Exception {
+    void createRejectsUnknownAttributeValueMapping() throws Exception {
         UUID userId = UUID.randomUUID();
         VendorResponse vendor = new VendorResponse();
         vendor.setId(UUID.randomUUID());
@@ -258,7 +262,7 @@ class ProductServiceEntityTest {
         variant(product, "SKU-1");
         var command = CreateProductCommand.builder()
                 .variants(List.of(CreateProductCommand.CreateProductVariantCommand.builder().sku("SKU-1")
-                        .attributeValueIds(List.of(999L)).build()))
+                        .attributeValues(Map.of("color", "Purple")).build()))
                 .build();
         when(vendorService.getByUser(userId)).thenReturn(vendor);
         when(productFactory.create(command)).thenReturn(product);
@@ -267,7 +271,7 @@ class ProductServiceEntityTest {
         try (var security = mockStatic(SecurityUtils.class)) {
             security.when(SecurityUtils::currentUserId).thenReturn(userId);
             var exception = assertThrows(IllegalArgumentException.class, () -> service.createProduct(command));
-            assertEquals("Unknown attribute value tempId: 999", exception.getMessage());
+            assertEquals("Invalid attribute value: color=Purple", exception.getMessage());
         }
     }
 

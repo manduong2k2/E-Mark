@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor // For Jackson deserialization
-@JsonPropertyOrder({ "id", "name", "brand", "categories", "description", "status", "vendorId", "variants" })
+@JsonPropertyOrder({ "id", "name", "brand", "categories", "attributes", "description", "status", "vendorId", "variants" })
 public class ProductResponse {
     private UUID id;
     private String name;
@@ -29,6 +29,7 @@ public class ProductResponse {
     /** Owning store; vendor (details) is only filled in on create */
     private UUID vendorId;
     private VendorResponse vendor;
+    private Set<Attribute> attributes;
 
     public ProductResponse withUrl(String url) {
         if (this.getVariants() != null) {
@@ -59,6 +60,7 @@ public class ProductResponse {
         private int stock;
         private double price;
         private Set<Image> images;
+        private Set<AttributeValue> attributeValues;
 
         @Data
         @Builder
@@ -73,5 +75,26 @@ public class ProductResponse {
             }
             return this;
         }
+    }
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Attribute {
+        private Long id;  
+        private String code;
+        private String name;
+        private String icon;
+        private String description;
+        private Set<AttributeValue> values;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class AttributeValue {
+        private Long id;
+        private String value;
     }
 }

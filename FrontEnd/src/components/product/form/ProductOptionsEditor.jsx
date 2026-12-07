@@ -4,6 +4,7 @@ import OptionIconUpload from './OptionIconUpload';
 
 function OptionSummary({ attribute }) {
   const [preview, setPreview] = useState(null);
+  const imageUrl = attribute.icon ? (preview?.file === attribute.icon ? preview.url : null) : attribute.iconUrl;
 
   useEffect(() => {
     if (!attribute.icon) return;
@@ -29,10 +30,10 @@ function OptionSummary({ attribute }) {
         <div>
           <dt>Icon</dt>
           <dd className="product-option-summary-icon">
-            {attribute.icon && preview?.file === attribute.icon && (
-              <img src={preview.url} alt={`Icon for ${attribute.name.trim() || 'option'}`} />
+            {imageUrl && (
+              <img src={imageUrl} alt={`Icon for ${attribute.name.trim() || 'option'}`} />
             )}
-            <span>{attribute.icon?.name || 'No icon'}</span>
+            <span>{attribute.icon?.name || attribute.iconUrl?.split('/').pop() || 'No icon'}</span>
           </dd>
         </div>
       </dl>
@@ -56,7 +57,7 @@ function OptionSummary({ attribute }) {
   );
 }
 
-export default function ProductOptionsEditor({ attributes, onChange, errors, disabled }) {
+export default function ProductOptionsEditor({ attributes, onChange, errors, disabled, readOnly = false }) {
   const [collapsedOptions, setCollapsedOptions] = useState(new Set());
   const toggleOption = tempId => {
     setCollapsedOptions(previous => {
@@ -78,24 +79,28 @@ export default function ProductOptionsEditor({ attributes, onChange, errors, dis
           <h3 className="section-title" id="product-options-heading">
             <i className="fa-solid fa-sliders" aria-hidden="true"></i> Product Options
           </h3>
-          <p className="section-subtitle">Add options such as Color or Size, then choose a value for each variant.</p>
+          <p className="section-subtitle">{readOnly
+            ? 'Saved options and variant selections are read-only.'
+            : 'Add options such as Color or Size, then choose a value for each variant.'}</p>
         </div>
-        <button type="button" className="btn btn-secondary btn-sm" disabled={disabled}
+        {!readOnly && <button type="button" className="btn btn-secondary btn-sm" disabled={disabled}
           onClick={() => onChange([...attributes, createProductOption()])}>
           <i className="fa-solid fa-plus" aria-hidden="true"></i> Add Option
-        </button>
+        </button>}
       </div>
       {error('attributes')}
-      {!attributes.length && <p className="empty-message">No options yet. Add an option if your variants differ by color, size, or another feature.</p>}
+      {!attributes.length && <p className="empty-message">{readOnly
+        ? 'This product has no saved options.'
+        : 'No options yet. Add an option if your variants differ by color, size, or another feature.'}</p>}
       <div className="product-option-list">
         {attributes.map((attribute, index) => {
           const path = `attributes[${index}]`;
           const fieldId = field => `product-option-${attribute.tempId}-${field}`;
-          const collapsed = collapsedOptions.has(attribute.tempId);
+          const collapsed = !readOnly && collapsedOptions.has(attribute.tempId);
           const optionErrors = Object.entries(errors).filter(([key, message]) =>
             message && (key === path || key.startsWith(`${path}.`)));
           return (
-            <fieldset key={attribute.tempId} className={`product-option-card${collapsed ? ' is-collapsed' : ''}`} disabled={disabled}>
+            <fieldset key={attribute.tempId} className={`product-option-card${collapsed ? ' is-collapsed' : ''}`} disabled={disabled || readOnly}>
               <legend>Option {index + 1}{attribute.name.trim() ? `: ${attribute.name}` : ''}</legend>
               {collapsed && (
                 <>
@@ -138,21 +143,25 @@ export default function ProductOptionsEditor({ attributes, onChange, errors, dis
                     {error(`${path}.description`)}
                   </div>
                   <div className="form-group form-group-full">
-                    <label className="form-label" htmlFor={fieldId('icon')}>Icon <span className="product-option-optional">Optional · image up to 5MB</span></label>
-                    <OptionIconUpload id={fieldId('icon')} file={attribute.icon}
+                    <label className="form-label" htmlFor={readOnly ? undefined : fieldId('icon')}>Icon {!readOnly && <span className="product-option-optional">Optional · image up to 5MB</span>}</label>
+                    {readOnly ? (
+                      <div className="product-option-summary-icon">
+                        {attribute.iconUrl ? <img src={attribute.iconUrl} alt={`Icon for ${attribute.name || 'option'}`} /> : <span>No icon</span>}
+                      </div>
+                    ) : <OptionIconUpload id={fieldId('icon')} file={attribute.icon} existingUrl={attribute.iconUrl}
                       optionName={attribute.name.trim() || `option ${index + 1}`}
                       error={errors[`${path}.icon`]} disabled={disabled}
-                      onChange={icon => updateOption(index, { icon })} />
+                      onChange={icon => updateOption(index, { icon, iconUrl: null, removeIcon: !icon })} />}
                   </div>
                 </div>
                 <div className="product-option-values">
                   <div className="product-option-values-heading">
                     <span className="form-label">Values <span className="required">*</span></span>
-                    <button type="button" className="btn btn-secondary btn-sm"
+                    {!readOnly && <button type="button" className="btn btn-secondary btn-sm"
                       aria-label={`Add value to option ${index + 1}`}
                       onClick={() => updateOption(index, { values: [...attribute.values, createOptionValue()] })}>
                       <i className="fa-solid fa-plus" aria-hidden="true"></i> Add Value
-                    </button>
+                    </button>}
                   </div>
                   {error(`${path}.values`)}
                   {attribute.values.map((item, valueIndex) => {
@@ -170,19 +179,19 @@ export default function ProductOptionsEditor({ attributes, onChange, errors, dis
                               value.tempId === item.tempId ? { ...value, value: e.target.value } : value) })} />
                           {error(valuePath)}
                         </div>
-                        <button type="button" className="btn btn-danger btn-sm"
+                        {!readOnly && <button type="button" className="btn btn-danger btn-sm"
                           disabled={attribute.values.length === 1}
                           title={attribute.values.length === 1 ? 'At least one value is required' : 'Remove value'}
                           aria-label={`Remove value ${valueIndex + 1} from option ${index + 1}`}
                           onClick={() => updateOption(index, { values: attribute.values.filter(value => value.tempId !== item.tempId) })}>
                           <i className="fa-solid fa-trash-can" aria-hidden="true"></i>
-                        </button>
+                        </button>}
                       </div>
                     );
                   })}
                 </div>
               </div>
-              <div className="product-option-footer">
+              {!readOnly && <div className="product-option-footer">
                 <button type="button" className="btn btn-danger btn-sm"
                   aria-label={`Remove option ${index + 1}`}
                   onClick={() => onChange(attributes.filter((_, i) => i !== index))}>
@@ -194,7 +203,7 @@ export default function ProductOptionsEditor({ attributes, onChange, errors, dis
                   onClick={() => toggleOption(attribute.tempId)}>
                   <i className={`fa-solid fa-chevron-${collapsed ? 'down' : 'up'}`} aria-hidden="true"></i>
                 </button>
-              </div>
+              </div>}
             </fieldset>
           );
         })}

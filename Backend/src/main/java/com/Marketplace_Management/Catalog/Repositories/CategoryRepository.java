@@ -76,6 +76,11 @@ public class CategoryRepository implements ICategoryRepository {
     }
 
     @Override
+    public List<Category> findByIds(List<UUID> ids) {
+        return jpaRepository.findAllById(ids);
+    }
+
+    @Override
     public Optional<Category> findByName(String name) {
         return jpaRepository.findByName(name);
     }

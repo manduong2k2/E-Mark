@@ -28,13 +28,13 @@ class UuidConstraintTest {
     record CustomMessage(@Uuid(message = "Address ID must be a valid id") String id) {}
 
     @BeforeAll
-    static void setUp() {
+    public static void setUp() {
         factory = Validation.buildDefaultValidatorFactory();
         validator = factory.getValidator();
     }
 
     @AfterAll
-    static void tearDown() {
+    public static void tearDown() {
         factory.close();
     }
 

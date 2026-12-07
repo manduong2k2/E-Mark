@@ -1,5 +1,7 @@
 server:
   port: 8083
+  tomcat:
+    max-part-count: 1000
 
 spring:
   application:

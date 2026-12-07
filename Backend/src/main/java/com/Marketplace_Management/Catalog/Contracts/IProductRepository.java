@@ -18,6 +18,8 @@ public interface IProductRepository {
 
     Product update(Product product);
 
+    void flush();
+
     void delete(UUID id);
 
     ProductVariant findVariantById(UUID variantId);

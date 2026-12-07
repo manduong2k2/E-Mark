@@ -1,5 +1,5 @@
 // src/components/brand/BrandCard.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './BrandCard.css';
 
@@ -31,8 +31,15 @@ export default function BrandCard({ brand, selected, onSelect }) {
 
   return (
     <div 
-      className={`brand-card ${selected ? 'selected' : ''}`} 
+      className={`brand-card ${selected ? 'selected' : ''} ${onSelect ? 'has-filter' : ''}`}
       onClick={handleClick}
+      role="link"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && e.key === 'Enter') {
+          handleClick();
+        }
+      }}
     >
       {/* Circular Image Wrapper */}
       <div className="brand-img-wrap">
@@ -43,28 +50,15 @@ export default function BrandCard({ brand, selected, onSelect }) {
         />
       </div>
 
-      {/* Brand Name */}
-      <div className="brand-name" title={brand.name}>
-        {brand.name}
+      <div className="brand-info">
+        <div className="brand-name" title={brand.name}>
+          {brand.name}
+        </div>
+        <div className="brand-badge">
+          <i className="fa-solid fa-box"></i>
+          <span>{productsCount} Products</span>
+        </div>
       </div>
-
-      {/* Product Count Badge */}
-      <div className="brand-badge">
-        <i className="fa-solid fa-box"></i>
-        <span>{productsCount} Products</span>
-      </div>
-
-      {/* Explore Button */}
-      <button 
-        className="btn-explore"
-        onClick={(e) => {
-          e.stopPropagation();
-          navigate(`/brand/${brand.id}`);
-        }}
-      >
-        View Products
-        <i className="fa-solid fa-arrow-right"></i>
-      </button>
 
       {/* Selection Checkbox (if needed) */}
       {onSelect && (
@@ -72,6 +66,7 @@ export default function BrandCard({ brand, selected, onSelect }) {
           type="checkbox"
           className="brand-checkbox"
           checked={selected}
+          aria-label={`Filter by ${brand.name}`}
           onChange={handleCheckboxChange}
           onClick={(e) => e.stopPropagation()}
         />

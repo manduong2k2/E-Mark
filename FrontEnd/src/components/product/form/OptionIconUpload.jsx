@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
-export default function OptionIconUpload({ id, file, onChange, error, disabled, optionName }) {
+export default function OptionIconUpload({ id, file, existingUrl, onChange, error, disabled, optionName }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [preview, setPreview] = useState(null);
   const message = uploadError || error;
+  const hasIcon = Boolean(file || existingUrl);
+  const imageUrl = file ? (preview?.file === file ? preview.url : null) : existingUrl;
 
   useEffect(() => {
     if (!file) return;
@@ -36,7 +38,7 @@ export default function OptionIconUpload({ id, file, onChange, error, disabled, 
     <div className="product-option-icon-upload">
       <button type="button" disabled={disabled}
         className={`upload-placeholder product-option-icon-dropzone${dragging ? ' drag-over' : ''}${message ? ' error' : ''}`}
-        aria-label={`${file ? 'Replace' : 'Upload'} icon for ${optionName}`}
+        aria-label={`${hasIcon ? 'Replace' : 'Upload'} icon for ${optionName}`}
         aria-invalid={Boolean(message)} aria-describedby={message ? `${id}-error` : `${id}-hint`}
         onClick={() => inputRef.current?.click()}
         onDragOver={event => {
@@ -55,15 +57,15 @@ export default function OptionIconUpload({ id, file, onChange, error, disabled, 
           setDragging(false);
           selectFiles(event.dataTransfer.files);
         }}>
-        {file && preview?.file === file ? (
-          <img src={preview.url} alt={`Icon preview for ${optionName}`} className="product-option-icon-preview" />
+        {imageUrl ? (
+          <img src={imageUrl} alt={`Icon preview for ${optionName}`} className="product-option-icon-preview" />
         ) : (
           <span className="upload-icon"><i className="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i></span>
         )}
-        <span className="product-option-upload-title">{file ? file.name : 'Click or drag an image here'}</span>
-        <small id={`${id}-hint`}>{file ? 'Click or drop another image to replace · Max 5MB' : 'One image · Max 5MB'}</small>
+        <span className="product-option-upload-title">{file?.name || (existingUrl ? existingUrl.split('/').pop() : 'Click or drag an image here')}</span>
+        <small id={`${id}-hint`}>{hasIcon ? 'Click or drop another image to replace · Max 5MB' : 'One image · Max 5MB'}</small>
       </button>
-      {file && (
+      {hasIcon && (
         <button type="button" className="image-remove-btn product-option-icon-remove" disabled={disabled}
           aria-label={`Remove icon for ${optionName}`} onClick={() => {
             setUploadError('');

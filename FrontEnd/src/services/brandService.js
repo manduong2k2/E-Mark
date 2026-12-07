@@ -4,8 +4,9 @@ import { request } from './apiService';
 // ===== Brand APIs =====
 export const brandService = {
   // Lấy danh sách thương hiệu, có thể thêm params như page, filter
-  getAll: () => {
-    return request(`/api/brands`);
+  getAll: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return request(`/api/brands${query ? `?${query}` : ''}`);
   },
 
   // Lấy chi tiết 1 thương hiệu

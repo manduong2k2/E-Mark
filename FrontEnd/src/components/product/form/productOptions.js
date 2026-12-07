@@ -1,6 +1,6 @@
 let nextTempId = Date.now();
 
-// Values share one sequence across all options: the API references them by tempId.
+// Values share one sequence across all options for local variant selections.
 export function createOptionValue() {
   return { tempId: ++nextTempId, value: '' };
 }

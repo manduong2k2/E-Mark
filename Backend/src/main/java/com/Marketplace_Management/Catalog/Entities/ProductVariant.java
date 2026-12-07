@@ -25,15 +25,17 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
+import lombok.Builder;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.ToString;
 import lombok.experimental.SuperBuilder;
-import lombok.Builder;
 
 @Entity
 @Table(name = "product_variants")
-@Data
+@Getter
+@Setter 
 @NoArgsConstructor
 @SuperBuilder
 public class ProductVariant extends UuidEntity{
@@ -76,18 +78,9 @@ public class ProductVariant extends UuidEntity{
             columnNames = {"variant_id", "attribute_value_id"}
         )
     )
-    @Builder.Default
     @ToString.Exclude
+    @Builder.Default
     private Set<ProductAttributeValue> attributeValues = new HashSet<>();
-
-    @Override
-    public boolean equals(Object other) {
-        if (this == other) {
-            return true;
-        }
-        return other instanceof ProductVariant variant
-                && getId() != null && getId().equals(variant.getId());
-    }
 
     public void setAttributeValues(Set<ProductAttributeValue> attributeValues) {
         this.attributeValues = attributeValues;
@@ -96,10 +89,4 @@ public class ProductVariant extends UuidEntity{
             .sorted()
             .collect(Collectors.joining(",")); 
     }
-
-    @Override
-    public int hashCode() {
-        return ProductVariant.class.hashCode();
-    }
-
 }

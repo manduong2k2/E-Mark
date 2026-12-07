@@ -1,6 +1,7 @@
 package com.Marketplace_Management.Catalog.DTOs.Commands.Product;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -8,9 +9,9 @@ import org.springframework.web.multipart.MultipartFile;
 import com.Marketplace_Management.Shared.DTOs.Commands.BaseCommand;
 
 import jakarta.validation.Valid;
+import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import lombok.Builder;
 
 @Data
 @Builder
@@ -35,7 +36,7 @@ public class CreateProductCommand extends BaseCommand {
         private int stock;
 
         private List<MultipartFile> images;
-        private List<Long> attributeValueIds;
+        private Map<String, String> attributeValues; // Map of attribute code to value
     }
 
     @Data
@@ -52,7 +53,6 @@ public class CreateProductCommand extends BaseCommand {
     @Data
     @Builder 
     public static class CreateProductAttributeValueCommand {
-        private long tempId;
         private String value;
     }
 }

@@ -20,16 +20,26 @@
   min-width: 240px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
-  padding: 24px 20px;
+  padding: 20px 16px;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  text-align: center;
+  gap: 16px;
+  text-align: left;
   position: relative;
   transition: var(--transition);
   box-shadow: var(--shadow-md);
   overflow: hidden;
   cursor: pointer;
+}
+
+.brand-card.has-filter {
+  padding-right: 40px;
+}
+
+.brand-card:focus-visible {
+  outline: 2px solid var(--master-primary);
+  outline-offset: 2px;
 }
 
 .brand-card:hover {
@@ -61,15 +71,15 @@
 
 /* Circular Image Wrapper */
 .brand-img-wrap {
-  width: 90px;
-  height: 90px;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: #f8fafc;
   border: 2px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
   overflow: hidden;
   transition: var(--transition);
 }
@@ -91,6 +101,15 @@
   filter: grayscale(0%);
 }
 
+.brand-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
 /* Brand Name */
 .brand-name {
   font-size: 1.15rem;
@@ -109,36 +128,11 @@
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--master-text);
-  padding: 5px 12px;
+  padding: 5px 0;
   border-radius: 20px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 18px;
-}
-
-/* Explore Button */
-.btn-explore {
-  width: 100%;
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
-  color: var(--master-text);
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: var(--transition);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: auto;
-}
-
-.brand-card:hover .btn-explore {
-  background: var(--master-color);
-  color: #ffffff;
-  border-color: var(--master-color);
 }
 
 /* Selection Checkbox */
@@ -155,7 +149,8 @@
   transition: var(--transition);
 }
 
-.brand-card:hover .brand-checkbox {
+.brand-card:hover .brand-checkbox,
+.brand-card:focus-within .brand-checkbox {
   opacity: 1;
 }
 
@@ -176,19 +171,10 @@
     padding: 20px 16px;
   }
 
-  .brand-img-wrap {
-    width: 80px;
-    height: 80px;
-  }
-
   .brand-name {
     font-size: 1rem;
   }
 
-  .btn-explore {
-    font-size: 0.8rem;
-    padding: 8px 12px;
-  }
 }
 
 @media (max-width: 480px) {
@@ -198,9 +184,8 @@
   }
 
   .brand-img-wrap {
-    width: 70px;
-    height: 70px;
-    margin-bottom: 12px;
+    width: 56px;
+    height: 56px;
   }
 
   .brand-name {
@@ -209,7 +194,6 @@
 
   .brand-badge {
     font-size: 0.75rem;
-    padding: 4px 10px;
-    margin-bottom: 14px;
+    padding: 4px 0;
   }
 }

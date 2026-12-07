@@ -1,6 +1,7 @@
 package com.Marketplace_Management.Catalog.DTOs.Commands.Product;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -22,6 +23,26 @@ public class UpdateProductCommand extends BaseCommand {
     private List<UUID> categoryIds;
     private List<UpdateProductVariantCommand> variants;
     private String status;
+    private List<UpdateProductAttributeCommand> attributes;
+
+    @Data
+    @Builder
+    public static class UpdateProductAttributeCommand {
+        private Long id;
+        private String code;
+        private String name;
+        private String description;
+        private MultipartFile icon;
+        private boolean removeIcon;
+        private List<UpdateProductAttributeValueCommand> values;
+    }
+
+    @Data
+    @Builder
+    public static class UpdateProductAttributeValueCommand {
+        private Long id;
+        private String value;
+    }
 
     @Data
     @Builder
@@ -34,6 +55,7 @@ public class UpdateProductCommand extends BaseCommand {
         private int stock;
 
         private List<UpdateFileCommand> images;
+        private Map<String, String> attributeValues;
     }
 
     @Data
