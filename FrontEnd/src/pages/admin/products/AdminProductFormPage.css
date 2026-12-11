@@ -466,17 +466,18 @@
 
 /* Primary */
 .admin-product-form-scope .product-form .btn-primary {
-  background: var(--adm-accent);
+  background: var(--master-color);
   border-color: transparent;
-  color: var(--adm-surface);
-  box-shadow: 0 6px 16px -6px var(--adm-accent);
+  color: var(--master-on-color);
+  box-shadow: var(--adm-shadow);
 }
 
 .admin-product-form-scope .product-form .btn-primary:hover:not(:disabled) {
-  background: var(--adm-accent-strong);
-  color: var(--adm-surface);
+  background: var(--master-color);
+  filter: brightness(0.95);
+  color: var(--master-on-color);
   transform: none;
-  box-shadow: 0 6px 16px -6px var(--adm-accent);
+  box-shadow: var(--adm-shadow);
 }
 
 /* Danger -> soft danger (remove variant) */

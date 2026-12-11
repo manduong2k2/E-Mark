@@ -261,23 +261,16 @@
 
 .admin-ui-layer .admin-vendors-form-scope .btn-primary {
   border-color: transparent;
-  background: var(--adm-accent);
-  color: #ffffff;
-  box-shadow: 0 6px 16px -6px var(--adm-accent);
-}
-
-html[data-theme="dark"] .admin-ui-layer .admin-vendors-form-scope .btn-primary {
-  color: #0b1020;
+  background: var(--master-color);
+  color: var(--master-on-color);
+  box-shadow: var(--adm-shadow);
 }
 
 .admin-ui-layer .admin-vendors-form-scope .btn-primary:hover:not(:disabled) {
-  background: var(--adm-accent-strong);
-  color: #ffffff;
-  box-shadow: 0 6px 16px -6px var(--adm-accent);
-}
-
-html[data-theme="dark"] .admin-ui-layer .admin-vendors-form-scope .btn-primary:hover:not(:disabled) {
-  color: #0b1020;
+  background: var(--master-color);
+  filter: brightness(0.95);
+  color: var(--master-on-color);
+  box-shadow: var(--adm-shadow);
 }
 
 @media (max-width: 768px) {

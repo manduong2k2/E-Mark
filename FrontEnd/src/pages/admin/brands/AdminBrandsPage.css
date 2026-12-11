@@ -314,19 +314,16 @@
 
 .admin-ui-layer .admin-brands-form-scope .btn-submit {
   border: 1px solid transparent;
-  background: var(--adm-accent);
-  color: #ffffff;
-  box-shadow: 0 6px 16px -6px var(--adm-accent);
-}
-
-html[data-theme="dark"] .admin-ui-layer .admin-brands-form-scope .btn-submit {
-  color: #0b1020;
+  background: var(--master-color);
+  color: var(--master-on-color);
+  box-shadow: var(--adm-shadow);
 }
 
 .admin-ui-layer .admin-brands-form-scope .btn-submit:hover:not(:disabled) {
-  background: var(--adm-accent-strong);
+  background: var(--master-color);
+  filter: brightness(0.95);
   transform: none;
-  box-shadow: 0 6px 16px -6px var(--adm-accent);
+  box-shadow: var(--adm-shadow);
 }
 
 .admin-ui-layer .admin-brands-form-scope .btn-submit i {

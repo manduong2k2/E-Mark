@@ -56,7 +56,7 @@ function ProductDetail({ id }) {
         <ProductOptionPicker product={product} selectedVariant={selectedVariant} onChange={selectVariant} disabled={!!popup.loadingId} />
         <button className="product-detail-add" disabled={stock <= 0 || !!popup.loadingId} aria-busy={!!popup.loadingId}
           onClick={() => user ? popup.open(product) : navigate('/auth?action=login')}>
-          <i className={popup.loadingId ? 'fas fa-spinner fa-spin' : 'fa-solid fa-bag-shopping'} /> {stock > 0 ? 'Add to cart' : 'Out of stock'}
+          <i className={popup.loadingId ? 'fas fa-spinner fa-spin' : 'cart-plus-icon'} aria-hidden="true" /> {stock > 0 ? 'Add to cart' : 'Out of stock'}
         </button>
         <div className="product-detail-benefits"><span><i className="fa-solid fa-shield-halved" /><b>Authentic</b><small>Quality guaranteed</small></span><span><i className="fa-solid fa-truck-fast" /><b>Fast delivery</b><small>Carefully packaged</small></span></div>
       </div>

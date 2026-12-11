@@ -1,4 +1,4 @@
-import { useState, useRef, useId } from 'react';
+import { useEffect, useState, useRef, useId } from 'react';
 import CategoryTreeSelect from '../../category/tree/CategoryTreeSelect';
 import SearchableVendorSelect from '../../vendor/select/SearchableVendorSelect';
 import ProductOptionsEditor from './ProductOptionsEditor';
@@ -16,7 +16,7 @@ const FORM_STEPS = [
 
 function errorStep(field) {
   if (field.startsWith('attributes')) return 'options';
-  if (field.startsWith('variant_') || field.startsWith('variants')) return 'variants';
+  if (field === 'uniqueVariantAttributeValues' || field.startsWith('variant_') || field.startsWith('variants')) return 'variants';
   return 'basic';
 }
 
@@ -48,8 +48,16 @@ function ProductFormFields({
   const formId = useId();
   const tabRefs = useRef({});
   const variantFileInputRefs = useRef({});
+  const uniqueVariantErrorRef = useRef(null);
   const activeStepIndex = FORM_STEPS.findIndex(step => step.id === activeStep);
   const hasStepErrors = step => Object.entries(errors).some(([field, message]) => message && errorStep(field) === step);
+
+  useEffect(() => {
+    if (errors.uniqueVariantAttributeValues && activeStep === 'variants') {
+      uniqueVariantErrorRef.current?.focus({ preventScroll: true });
+      uniqueVariantErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [errors.uniqueVariantAttributeValues, activeStep]);
 
   const changeStep = (step, focusTab = false) => {
     setActiveStep(step);
@@ -73,8 +81,9 @@ function ProductFormFields({
       const index = formData.variants.findIndex(variant => variant.tempId === tempId);
       return !Object.entries(fieldErrors).some(([field, message]) => message && field.startsWith(`variant_${index}_`));
     })));
-    const firstStep = FORM_STEPS.find(step => Object.entries(fieldErrors).some(([field, message]) =>
-      message && errorStep(field) === step.id));
+    const firstStep = FORM_STEPS.find(step => fieldErrors.uniqueVariantAttributeValues
+      ? step.id === 'variants'
+      : Object.entries(fieldErrors).some(([field, message]) => message && errorStep(field) === step.id));
     if (firstStep) changeStep(firstStep.id, true);
   };
 
@@ -117,7 +126,7 @@ function ProductFormFields({
       variants: retainOptionSelections(prev.variants, attributes),
     }));
     setErrors(prev => Object.fromEntries(Object.entries(prev).filter(([key]) =>
-      !key.startsWith('attributes') && !key.endsWith('_attributeValueIds'))));
+      key !== 'uniqueVariantAttributeValues' && !key.startsWith('attributes') && !key.endsWith('_attributeValueIds'))));
   };
 
   const handleRemoveVariantImage = (variantIdx, imageIdx) => {
@@ -249,6 +258,7 @@ function ProductFormFields({
         ...prev,
         variants: prev.variants.filter((_, i) => i !== index),
       }));
+      setErrors(prev => ({ ...prev, uniqueVariantAttributeValues: '' }));
     }
   };
 
@@ -258,8 +268,12 @@ function ProductFormFields({
       updatedVariants[index] = { ...updatedVariants[index], [field]: value };
       return { ...prev, variants: updatedVariants };
     });
-    if (errors[`variant_${index}_${field}`]) {
-      setErrors((prev) => ({ ...prev, [`variant_${index}_${field}`]: '' }));
+    if (errors[`variant_${index}_${field}`] || (field === 'attributeValueIds' && errors.uniqueVariantAttributeValues)) {
+      setErrors((prev) => ({
+        ...prev,
+        [`variant_${index}_${field}`]: '',
+        ...(field === 'attributeValueIds' ? { uniqueVariantAttributeValues: '' } : {}),
+      }));
     }
   };
 
@@ -458,6 +472,12 @@ function ProductFormFields({
 
               {errors.variants && <span className="error-message">{errors.variants}</span>}
               {cloneError && <span className="error-message" role="alert">{cloneError}</span>}
+              {errors.uniqueVariantAttributeValues && (
+                <p ref={uniqueVariantErrorRef} className="error-message product-variants-error"
+                  role="alert" tabIndex={-1}>
+                  {errors.uniqueVariantAttributeValues}
+                </p>
+              )}
 
               {formData.variants.length === 0 ? (
                 <p className="empty-message">No variants available. Click "+ Add Variant" to create one.</p>

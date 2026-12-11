@@ -1094,8 +1094,9 @@ html[data-theme="dark"] .admin-shell .table tbody tr:hover { background: #111827
 
 .admin-shell .btn:hover, .admin-shell .btn:focus { transform: translateY(-1px); }
 
-.admin-shell .btn-primary { border-color: var(--admin-primary); background: var(--admin-primary); }
-.admin-shell .btn-primary:hover, .admin-shell .btn-primary:focus { border-color: var(--admin-primary-dark); background: var(--admin-primary-dark); }
+.admin-shell .btn-primary { border-color: transparent; background: var(--master-color); color: var(--master-on-color); }
+.admin-shell .btn-primary:hover:not(:disabled), .admin-shell .btn-primary:focus { border-color: transparent; background: var(--master-color); color: var(--master-on-color); }
+.admin-shell .btn-primary:hover:not(:disabled) { filter: brightness(0.95); }
 
 .admin-shell .btn-light {
   border-color: var(--admin-border);

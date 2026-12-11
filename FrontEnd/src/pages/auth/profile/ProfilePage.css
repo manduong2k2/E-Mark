@@ -56,7 +56,7 @@
   border: 3px solid var(--ui-surface);
   border-radius: 50%;
   background: var(--ui-accent);
-  color: #ffffff;
+  color: var(--master-on-color);
   cursor: pointer;
 }
 

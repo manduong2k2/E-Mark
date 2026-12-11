@@ -1,5 +1,5 @@
 ﻿.category-sidebar {
-  --category-accent-soft: color-mix(in srgb, var(--master-primary, #2563eb) 10%, var(--master-surface, #fff));
+  --category-accent-soft: color-mix(in srgb, var(--master-color) 10%, var(--master-surface, #fff));
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -22,7 +22,7 @@
 .category-sidebar button:focus-visible,
 .category-sidebar input:focus-visible,
 .category-sidebar-trigger:focus-visible {
-  outline: 2px solid var(--master-primary, #2563eb);
+  outline: 2px solid var(--master-color);
   outline-offset: 2px;
 }
 
@@ -45,11 +45,11 @@
   place-items: center;
   height: 32px;
   border-radius: 8px;
-  background: #2563eb;
-  color: #fff;
+  background: var(--master-color);
+  color: var(--master-on-color);
   font-size: 18px;
   font-weight: 700;
-  box-shadow: 0 2px 4px rgb(37 99 235 / 15%);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--master-color) 15%, transparent);
 }
 
 .category-sidebar-heading h2 {
@@ -175,7 +175,7 @@
 }
 
 .category-sidebar-switch input:checked + .category-sidebar-switch-track {
-  background: #2563eb;
+  background: var(--master-color);
 }
 
 .category-sidebar-switch input:checked + .category-sidebar-switch-track::after {
@@ -183,7 +183,7 @@
 }
 
 .category-sidebar-switch input:focus-visible + .category-sidebar-switch-track {
-  outline: 2px solid var(--master-primary, #2563eb);
+  outline: 2px solid var(--master-color);
   outline-offset: 3px;
 }
 
@@ -218,7 +218,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--master-primary, #2563eb);
+  color: var(--master-color);
   font-size: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -250,7 +250,7 @@
   width: 24px;
   height: 24px;
   border: 2px solid var(--master-border, #e2e8f0);
-  border-top-color: var(--master-primary, #2563eb);
+  border-top-color: var(--master-color);
   border-radius: 50%;
   animation: category-sidebar-spin 800ms linear infinite;
 }
@@ -282,7 +282,7 @@
 .category-sidebar-trigger svg {
   width: 18px;
   height: 18px;
-  color: var(--master-primary, #2563eb);
+  color: var(--master-color);
 }
 
 .category-sidebar-filter-dot {
@@ -290,7 +290,7 @@
   height: 7px;
   margin-left: auto;
   border-radius: 50%;
-  background: var(--master-primary, #2563eb);
+  background: var(--master-color);
 }
 
 .category-sidebar-dialog {

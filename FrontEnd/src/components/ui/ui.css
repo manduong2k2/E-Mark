@@ -11,10 +11,10 @@
    On .ui-page (a page) and .ui-layer (overlays portaled to <body>). */
 .ui-page,
 .ui-layer {
-  --ui-accent: var(--master-primary);
-  --ui-accent-strong: var(--master-hover);
-  --ui-accent-soft: color-mix(in srgb, var(--master-primary) 11%, transparent);
-  --ui-accent-ring: color-mix(in srgb, var(--master-primary) 22%, transparent);
+  --ui-accent: var(--master-color);
+  --ui-accent-strong: color-mix(in srgb, var(--master-color) 88%, #000);
+  --ui-accent-soft: color-mix(in srgb, var(--master-color) 11%, transparent);
+  --ui-accent-ring: color-mix(in srgb, var(--master-color) 22%, transparent);
 
   --ui-surface: var(--master-surface);
   --ui-surface-2: var(--master-surface-alt);
@@ -195,17 +195,13 @@
 
 .ui-btn--primary {
   background: var(--ui-accent);
-  color: #ffffff;
+  color: var(--master-on-color);
   box-shadow: 0 6px 16px -6px var(--ui-accent);
-}
-
-[data-theme="dark"] .ui-btn--primary {
-  color: #0b1020;
 }
 
 .ui-btn--primary:hover:not(:disabled) {
   background: var(--ui-accent-strong);
-  color: #ffffff;
+  color: var(--master-on-color);
 }
 
 .ui-btn--ghost {
@@ -1033,6 +1029,7 @@
   line-height: 1.5;
 }
 
+.ui-notice--accent  { background: var(--ui-accent-soft);  color: var(--ui-accent); }
 .ui-notice--success { background: var(--ui-success-soft); color: var(--ui-success); }
 .ui-notice--warning { background: var(--ui-warning-soft); color: var(--ui-warning); }
 .ui-notice--danger  { background: var(--ui-danger-soft);  color: var(--ui-danger); }

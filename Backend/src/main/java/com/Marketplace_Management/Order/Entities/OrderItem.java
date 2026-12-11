@@ -37,7 +37,7 @@ public class OrderItem extends UuidEntity {
     @Column(name = "quantity", nullable = false)
     private int quantity;
 
-    @Column(name = "product_id", nullable = false)
+    @Column(name = "product_variant_id", nullable = false)
     private UUID productId;
 
     @Column(name = "total", nullable = false)

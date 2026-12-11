@@ -23,6 +23,7 @@ import org.hibernate.tool.schema.spi.SchemaManagementToolCoordinator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 
 import jakarta.persistence.Entity;
@@ -35,14 +36,14 @@ import liquibase.change.core.RawSQLChange;
 import liquibase.database.DatabaseFactory;
 import liquibase.database.OfflineConnection;
 import liquibase.database.jvm.JdbcConnection;
-import liquibase.resource.ClassLoaderResourceAccessor;
+import liquibase.integration.spring.SpringResourceAccessor;
 
 class LiquibaseMigrationTest {
     private static final String CHANGELOG = "db/changelog/db.changelog-master.yaml";
 
     @Test
     void packagedChangelogCoversEveryEntityAndJoinTableWithRollback() throws Exception {
-        try (var resources = new ClassLoaderResourceAccessor()) {
+        try (var resources = new SpringResourceAccessor(new PathMatchingResourcePatternResolver())) {
             var database = DatabaseFactory.getInstance().findCorrectDatabaseImplementation(
                     new OfflineConnection("offline:postgresql?version=18&changeLogFile=target/liquibase-offline-history.csv", resources));
             try (var liquibase = new Liquibase(CHANGELOG, resources, database)) {
@@ -83,7 +84,7 @@ class LiquibaseMigrationTest {
         String schema = "migration_test_" + UUID.randomUUID().toString().replace("-", "");
         try {
             try (var connection = DriverManager.getConnection(url, user, password);
-                 var resources = new ClassLoaderResourceAccessor()) {
+                 var resources = new SpringResourceAccessor(new PathMatchingResourcePatternResolver())) {
                 execute(connection, "CREATE SCHEMA " + schema);
                 connection.setSchema(schema);
                 var database = DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));

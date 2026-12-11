@@ -195,7 +195,7 @@ function ProductVariantPopup({ product, initialVariantId, onClose }) {
                 onClick={handleAddToCart}
                 disabled={adding || !selectedVariant || stock === 0}
               >
-                <i className="fa-solid fa-bag-shopping"></i>
+                <i className="cart-plus-icon" aria-hidden="true"></i>
                 {adding ? 'Adding...' : 'Add to Cart'}
               </button>
               <button

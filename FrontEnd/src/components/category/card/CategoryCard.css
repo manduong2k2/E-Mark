@@ -23,9 +23,9 @@
 }
 
 .category-sidebar .category-tree-row.is-selected {
-  border-left-color: var(--master-primary, #2563eb);
+  border-left-color: var(--master-color);
   background: var(--category-accent-soft);
-  color: var(--master-primary, #2563eb);
+  color: var(--master-color);
 }
 
 .category-sidebar .category-tree-select {
@@ -114,7 +114,7 @@
 
 .category-sidebar .category-tree-toggle:hover:not(:disabled) {
   background: var(--category-accent-soft);
-  color: var(--master-primary, #2563eb);
+  color: var(--master-color);
 }
 
 .category-sidebar .category-tree-toggle svg {

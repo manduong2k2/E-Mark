@@ -93,7 +93,7 @@ function ProductCard({ product, onOpenVariantPopup, loadingOptions }) {
           </span>
 
           <button className="btn-add-cart" onClick={handleAddToCart} disabled={loadingOptions} aria-busy={loadingOptions} title="Add to cart" aria-label="Add to cart">
-            <i className={loadingOptions ? 'fas fa-spinner fa-spin' : 'fas fa-shopping-bag'}></i>
+            <i className={loadingOptions ? 'fas fa-spinner fa-spin' : 'cart-plus-icon'} aria-hidden="true"></i>
           </button>
         </div>
       </div>

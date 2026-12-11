@@ -189,17 +189,14 @@ html[data-theme="dark"] .admin-ui-layer {
 }
 
 .admin-ui-btn--primary {
-  background: var(--adm-accent);
-  color: #ffffff;
-  box-shadow: 0 6px 16px -6px var(--adm-accent);
-}
-
-html[data-theme="dark"] .admin-ui-btn--primary {
-  color: #0b1020;
+  background: var(--master-color);
+  color: var(--master-on-color);
+  box-shadow: var(--adm-shadow);
 }
 
 .admin-ui-btn--primary:hover:not(:disabled) {
-  background: var(--adm-accent-strong);
+  background: var(--master-color);
+  filter: brightness(0.95);
 }
 
 .admin-ui-btn--ghost {

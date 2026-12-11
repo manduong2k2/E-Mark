@@ -67,7 +67,7 @@ export default function ChangePasswordCard() {
           </Field>
         </div>
 
-        <Notice icon="bi-google">
+        <Notice tone="accent" icon="bi-google">
           <p>
             Signed up with Google or Facebook? Your account has no password you know yet —{' '}
             <Link to="/forgot" className="ui-link">set one with “Forgot password”</Link>.

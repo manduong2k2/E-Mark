@@ -204,6 +204,17 @@
   gap: 16px;
 }
 
+.product-form .product-variants-error {
+  margin: 0;
+  scroll-margin-block: 100px;
+}
+
+.product-form .product-variants-error:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 .variant-item {
   padding: 16px;
   background: #f8fafc;

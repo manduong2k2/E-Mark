@@ -28,8 +28,9 @@ body {
   --master-gray-950: #111213;
 
   /* ── Light theme palette ── */
-  /* Main gradient: navbar, footer, buttons, small cards */
-  --master-color-light: linear-gradient(90deg, #d8dbee, #727e7c, #0b1d1f);
+  /* Main accent and navbar background */
+  --master-color-light: #94a3b8;
+  --master-navbar-light: linear-gradient(90deg, #d8dbee, #727e7c, #0b1d1f);
   --master-secondary-light: linear-gradient(135deg, #eef4ff 0%, #dbeafe 100%);
   --master-primary-light: #2563eb;
   --master-hover-light: #1d4ed8;
@@ -41,7 +42,8 @@ body {
   --master-text-muted-light: #6b7280;
 
   /* ── Dark theme palette ── */
-  --master-color-dark: linear-gradient(90deg, #8a8f96, #4a4f52, #121416);
+  --master-color-dark: #6881a6;
+  --master-navbar-dark: linear-gradient(90deg, #8a8f96, #4a4f52, #121416);
   --master-secondary-dark: linear-gradient(135deg, #172033 0%, #111827 100%);
   --master-primary-dark: #60a5fa;
   --master-hover-dark: #3b82f6;
@@ -54,6 +56,7 @@ body {
 
   /* ── Current theme (light by default) ── */
   --master-color: var(--master-color-light);
+  --master-navbar-background: var(--master-navbar-light);
   --master-secondary: var(--master-secondary-light);
   --master-primary: var(--master-primary-light);
   --master-hover: var(--master-hover-light);
@@ -71,6 +74,7 @@ body {
 /* Dark theme */
 [data-theme="dark"] {
   --master-color: var(--master-color-dark);
+  --master-navbar-background: var(--master-navbar-dark);
   --master-secondary: var(--master-secondary-dark);
   --master-primary: var(--master-primary-dark);
   --master-hover: var(--master-hover-dark);
@@ -103,4 +107,14 @@ body {
 #root {
   width: 100%;
   min-height: 100vh;
+}
+
+.cart-plus-icon {
+  display: inline-block;
+  width: 1.65em;
+  height: 1.65em;
+  flex-shrink: 0;
+  vertical-align: -0.125em;
+  background-color: currentColor;
+  mask: url('./assets/cart-plus-solid.svg') center / contain no-repeat;
 }
