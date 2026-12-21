@@ -33,6 +33,10 @@ public class QueryBuilderDatabase {
             Result<Record> result;
             if (sql.startsWith("select count(distinct")) {
                 result = result(List.of(Map.of("total", total)), List.of("total"));
+            } else if (sql.startsWith("select qb_page.qb_page_id ")) {
+                List<Map<String, Object>> pageRows = rows.stream()
+                        .map(row -> Map.of("qb_page_id", row.get(table + "_id"))).toList();
+                result = result(pageRows, List.of("qb_page_id"));
             } else if (sql.startsWith("select distinct")) {
                 List<String> columns = Arrays.stream(sql.substring("select distinct ".length(), sql.indexOf(" from "))
                         .split(", ")).map(field -> field.substring(field.lastIndexOf('.') + 1)).toList();

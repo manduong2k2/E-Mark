@@ -45,31 +45,7 @@ public class RelationshipBuilder {
 	public Field<?>[] resolveSelectedFields(QueryBuilder<?> query) {
 		List<Field<?>> fields = new ArrayList<>();
 
-		EntityMetadata metadata = query.getMetadata();
-
-		if (query.getSelectedFields() != null) {
-			for (Field<?> field : query.getSelectedFields()) {
-				ColumnMetadata column = metadata.getColumns()
-						.get(field.getName());
-
-				if (column == null) {
-					throw new IllegalArgumentException(
-							"Unknown field: " + field.getName());
-				}
-
-				fields.add(DSL.field(
-						DSL.name(
-								resolveTableName(query),
-								column.getColumnName())));
-			}
-		} else {
-			// If no specific selection, select all fields from this entity
-			String tableName = resolveTableName(query);
-			for (ColumnMetadata column : metadata.getColumns().values()) {
-				fields.add(DSL.field(
-						DSL.name(tableName, column.getColumnName())));
-			}
-		}
+		fields.addAll(Arrays.asList(query.projectionFields()));
 
 		for (QueryBuilder<?> child : query.getChildren().values()) {
 			fields.addAll(Arrays.asList(

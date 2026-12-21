@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -35,6 +36,9 @@ public class QueryBuilder<E> {
 	private String alias;
 	private String path;
 	private Field<?>[] selectedFields;
+	@lombok.Getter(lombok.AccessLevel.NONE)
+	@lombok.Setter(lombok.AccessLevel.NONE)
+	private String[] selectedNames;
 	private Condition condition;
 	private final ObjectMapper objectMapper;
 	private boolean countMode;
@@ -42,7 +46,6 @@ public class QueryBuilder<E> {
 	private final Map<String, QueryBuilder<?>> countChildren = new LinkedHashMap<>();
 
 	private final List<SortField<?>> orderFields = new ArrayList<>();
-	private final List<Field<?>> orderedFields = new ArrayList<>();
 
 	private final Map<String, QueryBuilder<?>> children = new LinkedHashMap<>();
 
@@ -78,11 +81,14 @@ public class QueryBuilder<E> {
 	}
 
 	public String getRawSql() {
-		return DSL.using(SQLDialect.POSTGRES)
-				.parser()
-				.parseQuery(this.build().getSQL(ParamType.INLINED))
-				.getSQL(ParamType.INLINED)
-				.replaceAll("\"", "");
+		var query = Objects.requireNonNull(
+				DSL.using(SQLDialect.POSTGRES)
+						.parser()
+						.parseQuery(this.build().getSQL(ParamType.INLINED)),
+				"Parsed query must not be null");
+
+		return query.getSQL(ParamType.INLINED)
+				.replace("\"", "");
 	}
 
 	public long count() {
@@ -131,16 +137,31 @@ public class QueryBuilder<E> {
 	// =========================================================
 
 	public QueryBuilder<E> select(String... fields) {
-		selectedFields = Arrays.stream(fields)
-				.map(this::resolveField)
-				.toArray(Field<?>[]::new);
-
+		selectedFields = Arrays.stream(fields).map(this::resolveField).toArray(Field<?>[]::new);
+		selectedNames = fields.clone();
 		return this;
 	}
 
+	/** Use as(...) to give computed fields a stable key in the mapped result. */
 	public QueryBuilder<E> select(Field<?>... fields) {
-		selectedFields = fields;
+		setSelectedFields(fields);
 		return this;
+	}
+
+	public void setSelectedFields(Field<?>[] fields) {
+		selectedFields = fields;
+		selectedNames = null;
+	}
+
+	Field<?>[] projectionFields() {
+		if (selectedFields == null || selectedFields.length == 0) {
+			return metadata.getColumns().values().stream()
+					.map(column -> DSL.field(DSL.name(getEffectiveAlias(), column.getColumnName())))
+					.toArray(Field<?>[]::new);
+		}
+		// Resolve string paths with the final aliases. Native jOOQ expressions own their qualifiers.
+		return selectedNames == null ? selectedFields
+				: Arrays.stream(selectedNames).map(this::resolveField).toArray(Field<?>[]::new);
 	}
 
 	// =========================================================
@@ -168,6 +189,29 @@ public class QueryBuilder<E> {
 		return orWhere(buildCondition(field, operator, value));
 	}
 
+	/** Adds the callback's conditions as an AND group. Empty groups are ignored. */
+	public QueryBuilder<E> whereGroup(Consumer<QueryBuilder<E>> callback) {
+		Condition groupCondition = buildGroupCondition(callback);
+		return groupCondition == null ? this : where(groupCondition);
+	}
+
+	/** Adds the callback's conditions as an OR group. Empty groups are ignored. */
+	public QueryBuilder<E> orWhereGroup(Consumer<QueryBuilder<E>> callback) {
+		Condition groupCondition = buildGroupCondition(callback);
+		return groupCondition == null ? this : orWhere(groupCondition);
+	}
+
+	private Condition buildGroupCondition(Consumer<QueryBuilder<E>> callback) {
+		QueryBuilder<E> group = new QueryBuilder<>(dsl, registry, objectMapper);
+		group.metadata = metadata;
+		group.alias = alias;
+		group.path = path;
+		// Groups resolve fields against relationships already configured on this query.
+		group.children.putAll(children);
+		callback.accept(group);
+		return group.condition;
+	}
+
 	// =========================================================
 	// ORDER BY
 	// =========================================================
@@ -175,14 +219,13 @@ public class QueryBuilder<E> {
 	public QueryBuilder<E> orderBy(String field, String direction) {
 
 		SortOrder order = switch (direction.toUpperCase()) {
-			case "ASC" 	-> SortOrder.ASC;
+			case "ASC" -> SortOrder.ASC;
 			case "DESC" -> SortOrder.DESC;
 			default -> throw new IllegalArgumentException(
 					"Unsupported sort direction: " + direction);
 		};
 
 		Field<?> resolvedField = resolveField(field);
-		orderedFields.add(resolvedField);
 		orderFields.add(resolvedField.sort(order));
 
 		return this;
@@ -291,10 +334,6 @@ public class QueryBuilder<E> {
 
 		query.addConditions(softDeleteCondition());
 
-		if (!countChildren.isEmpty()) {
-			query.addGroupBy(resolveField("id"));
-		}
-
 		if (!orderFields.isEmpty()) {
 			query.addOrderBy(orderFields);
 		}
@@ -334,7 +373,20 @@ public class QueryBuilder<E> {
 		SelectQuery<?> query = build();
 		query.addConditions(pageCondition);
 
-		return structureResult(query.fetch());
+		Map<Object, Map<String, Object>> entitiesById = new LinkedHashMap<>();
+		String primaryKeyField = resolvePrimaryKeyFieldName(metadata);
+		for (Map<String, Object> entity : structureResult(query.fetch())) {
+			entitiesById.put(entity.get(primaryKeyField), entity);
+		}
+
+		List<Map<String, Object>> page = new ArrayList<>(ids.size());
+		for (Object id : ids) {
+			Map<String, Object> entity = entitiesById.get(id);
+			if (entity != null) {
+				page.add(entity);
+			}
+		}
+		return page;
 	}
 
 	public <T> T to(Map<String, Object> data, Class<T> clazz) {
@@ -343,33 +395,46 @@ public class QueryBuilder<E> {
 
 	private List<?> fetchPageIds(int limit, int offset) {
 
-		SelectQuery<?> query = dsl.selectQuery();
+		SelectQuery<?> candidates = dsl.selectQuery();
 		Table<?> rootTable = resolveTable();
+		Field<?> rootId = resolveField("id");
+		candidates.addSelect(rootId.as("qb_page_id"));
 
-		query.addSelect(resolveField("id"));
-		for (Field<?> field : orderedFields) {
-			query.addSelect(field);
+		List<SortField<?>> pageOrder = new ArrayList<>();
+		for (int i = 0; i < orderFields.size(); i++) {
+			SortField<?> order = orderFields.get(i);
+			String sortAlias = "qb_page_sort_" + i;
+			candidates.addSelect(order.$field().as(sortAlias));
+			pageOrder.add(order.$field(DSL.field(DSL.name("qb_page", sortAlias))));
 		}
-		query.setDistinct(true);
 
-		query.addFrom(rootTable);
+		List<SortField<?>> candidateOrder = new ArrayList<>(orderFields);
+		candidateOrder.add(rootId.asc());
+		// Keep the first joined row per root in the requested sort order before paging.
+		candidates.addSelect(DSL.rowNumber().over().partitionBy(rootId)
+				.orderBy(candidateOrder).as("qb_page_row"));
+		candidates.addFrom(rootTable);
 
-		addJoins(query, rootTable, metadata, this);
+		addJoins(candidates, rootTable, metadata, this);
 
 		if (condition != null) {
-			query.addConditions(condition);
+			candidates.addConditions(condition);
 		}
 
-		query.addConditions(softDeleteCondition());
+		candidates.addConditions(softDeleteCondition());
 
-		if (!orderFields.isEmpty()) {
-			query.addOrderBy(orderFields);
-		}
+		SelectQuery<?> query = dsl.selectQuery();
+		Field<?> pageId = DSL.field(DSL.name("qb_page", "qb_page_id"));
+		query.addSelect(pageId);
+		query.addFrom(candidates.asTable("qb_page"));
+		query.addConditions(DSL.field(DSL.name("qb_page", "qb_page_row"), Integer.class).eq(DSL.inline(1)));
+		pageOrder.add(pageId.asc());
+		query.addOrderBy(pageOrder);
 
 		query.addLimit(limit);
 		query.addOffset(offset);
 
-		return query.fetch(resolveField("id"));
+		return query.fetch(pageId);
 	}
 
 	private void addSelect(SelectQuery<?> query) {
@@ -385,7 +450,6 @@ public class QueryBuilder<E> {
 
 		List<Field<?>> fields = new ArrayList<>();
 		addNodeSelectFields(fields, this);
-		addCountFields(fields);
 
 		if (fields.isEmpty()) {
 			query.addSelect(DSL.field("*"));
@@ -395,35 +459,12 @@ public class QueryBuilder<E> {
 	}
 
 	private void addNodeSelectFields(List<Field<?>> fields, QueryBuilder<?> node) {
-
 		String nodeAlias = node.getEffectiveAlias();
-		if (node.selectedFields != null && node.selectedFields.length > 0) {
-
-			for (Field<?> selectedField : node.selectedFields) {
-
-				String columnName = selectedField.getName();
-
-				ColumnMetadata column = node.metadata.getColumns()
-						.values()
-						.stream()
-						.filter(c -> c.getColumnName().equals(columnName))
-						.findFirst()
-						.orElseThrow(() -> new IllegalArgumentException(
-								"Unknown column: " + columnName
-										+ " for entity " + node.metadata.getTableName()));
-
-				fields.add(DSL.field(DSL.name(nodeAlias, column.getColumnName())).as(nodeAlias + "_" + column.getColumnName()));
-			}
-
-		} else {
-
-			for (ColumnMetadata column : node.metadata.getColumns().values()) {
-
-				String columnName = column.getColumnName();
-
-				fields.add(DSL.field(DSL.name(nodeAlias, columnName)).as(nodeAlias + "_" + columnName));
-			}
+		for (Field<?> field : node.projectionFields()) {
+			fields.add(field.as(nodeAlias + "_" + field.getName()));
 		}
+
+		addCountFields(fields, node);
 
 		for (QueryBuilder<?> child : node.children.values()) {
 			addNodeSelectFields(fields, child);
@@ -434,7 +475,8 @@ public class QueryBuilder<E> {
 	// JOINS
 	// =========================================================
 
-	private void addJoins(SelectQuery<?> query, Table<?> sourceTable, EntityMetadata sourceMetadata, QueryBuilder<?> parent) {
+	private void addJoins(SelectQuery<?> query, Table<?> sourceTable, EntityMetadata sourceMetadata,
+			QueryBuilder<?> parent) {
 
 		for (Map.Entry<String, QueryBuilder<?>> entry : parent.children.entrySet()) {
 			String relationshipName = entry.getKey();
@@ -451,32 +493,34 @@ public class QueryBuilder<E> {
 			addJoin(query, sourceTable, sourceMetadata, child, relationship);
 		}
 
-		for (Map.Entry<String, QueryBuilder<?>> entry : parent.countChildren.entrySet()) {
+	}
+
+	private void addCountFields(List<Field<?>> fields, QueryBuilder<?> node) {
+
+		for (Map.Entry<String, QueryBuilder<?>> entry : node.countChildren.entrySet()) {
 
 			String relationshipName = entry.getKey();
 			QueryBuilder<?> child = entry.getValue();
-			RelationshipMetadata relationship = sourceMetadata.getRelationships().get(relationshipName);
+			RelationshipMetadata relationship = node.metadata.getRelationships().get(relationshipName);
 
-			if (relationship == null) {
-				throw new IllegalArgumentException("Unknown relationship: " + relationshipName);
-			}
+			// Correlate each count with its node so eager joins cannot split or multiply it.
+			Table<?> sourceTable = DSL.table(DSL.name(node.metadata.getTableName()))
+					.as(node.getEffectiveAlias() + "_count_source");
+			SelectQuery<?> countQuery = dsl.selectQuery();
+			countQuery.addSelect(DSL.countDistinct(child.resolveField("id")));
+			countQuery.addFrom(sourceTable);
+			addJoin(countQuery, sourceTable, node.metadata, child, relationship);
+			countQuery.addConditions(DSL.condition("{0} = {1}",
+					relationships.field(sourceTable, resolvePrimaryKeyColumn(node.metadata)),
+					node.resolveField("id")));
 
-			addJoin(query, sourceTable, sourceMetadata, child, relationship);
+			fields.add(countQuery.asField(countFieldAlias(node, relationshipName)));
 		}
 	}
 
-	private void addCountFields(List<Field<?>> fields) {
-
-		for (Map.Entry<String, QueryBuilder<?>> entry : countChildren.entrySet()) {
-
-			String relationshipName = entry.getKey();
-			QueryBuilder<?> child = entry.getValue();
-
-			Field<?> childId = DSL.field(
-					DSL.name(child.getEffectiveAlias(), resolvePrimaryKeyColumn(child.metadata)));
-
-			fields.add(DSL.count(childId).as(relationshipName + "_count"));
-		}
+	private String countFieldAlias(QueryBuilder<?> node, String relationshipName) {
+		String columnName = relationshipName + "_count";
+		return node == this ? columnName : node.getEffectiveAlias() + "_" + columnName;
 	}
 
 	private void addJoin(SelectQuery<?> query, Table<?> sourceTable, EntityMetadata sourceMetadata,
@@ -486,7 +530,8 @@ public class QueryBuilder<E> {
 
 		switch (relationship.getType()) {
 			case ONE_TO_ONE, MANY_TO_ONE, ONE_TO_MANY -> {
-				Condition joinCondition = relationships.buildJoinCondition(sourceTable, targetTable, sourceMetadata, relationship);
+				Condition joinCondition = relationships.buildJoinCondition(sourceTable, targetTable, sourceMetadata,
+						relationship);
 
 				if (child.condition != null) {
 					joinCondition = joinCondition.and(child.condition);
@@ -508,14 +553,16 @@ public class QueryBuilder<E> {
 									+ relationship.getFieldName());
 				}
 
-				Condition sourceToJoin = relationships.buildSourceToJoinCondition(sourceTable, joinTable, sourceMetadata, relationship);
+				Condition sourceToJoin = relationships.buildSourceToJoinCondition(sourceTable, joinTable,
+						sourceMetadata, relationship);
 
 				query.addJoin(joinTable, JoinType.LEFT_OUTER_JOIN, sourceToJoin);
 
 				EntityMetadata targetMetadata = registry.require(
 						relationship.getTargetEntity());
 
-				Condition joinToTarget = relationships.buildJoinToTargetCondition(joinTable, targetTable, targetMetadata, relationship);
+				Condition joinToTarget = relationships.buildJoinToTargetCondition(joinTable, targetTable,
+						targetMetadata, relationship);
 
 				if (child.condition != null) {
 					joinToTarget = joinToTarget.and(child.condition);
@@ -538,21 +585,21 @@ public class QueryBuilder<E> {
 		Field<?> field = resolveField(fieldName);
 
 		return switch (operator.toUpperCase()) {
-			case "=" 			-> DSL.condition("{0} = {1}"	, field, value);
-			case "!=" 			-> DSL.condition("{0} <> {1}"	, field, value);
-			case ">" 			-> DSL.condition("{0} > {1}"	, field, value);
-			case ">=" 			-> DSL.condition("{0} >= {1}"	, field, value);
-			case "<" 			-> DSL.condition("{0} < {1}"	, field, value);
-			case "<=" 			-> DSL.condition("{0} <= {1}"	, field, value);
-			case "LIKE" 		-> field.like(value.toString());
-			case "ILIKE" 		-> field.likeIgnoreCase(value.toString());
-			case "NOT LIKE" 	-> field.notLike(value.toString());
-			case "NOT ILIKE" 	-> field.notLikeIgnoreCase(value.toString());
-			case "IN" 			-> field.in((Collection<?>) value);
-			case "NOT IN" 		-> field.notIn((Collection<?>) value);
-			case "IS NULL" 		-> field.isNull();
-			case "IS NOT NULL" 	-> field.isNotNull();
-			default 			-> throw new IllegalArgumentException("Unsupported operator: " + operator);
+			case "=" -> DSL.condition("{0} = {1}", field, value);
+			case "!=" -> DSL.condition("{0} <> {1}", field, value);
+			case ">" -> DSL.condition("{0} > {1}", field, value);
+			case ">=" -> DSL.condition("{0} >= {1}", field, value);
+			case "<" -> DSL.condition("{0} < {1}", field, value);
+			case "<=" -> DSL.condition("{0} <= {1}", field, value);
+			case "LIKE" -> field.like(value.toString());
+			case "ILIKE" -> field.likeIgnoreCase(value.toString());
+			case "NOT LIKE" -> field.notLike(value.toString());
+			case "NOT ILIKE" -> field.notLikeIgnoreCase(value.toString());
+			case "IN" -> field.in((Collection<?>) value);
+			case "NOT IN" -> field.notIn((Collection<?>) value);
+			case "IS NULL" -> field.isNull();
+			case "IS NOT NULL" -> field.isNotNull();
+			default -> throw new IllegalArgumentException("Unsupported operator: " + operator);
 		};
 	}
 
@@ -592,7 +639,8 @@ public class QueryBuilder<E> {
 		ColumnMetadata column = metadata.getColumns().get(fieldName);
 
 		if (column == null) {
-			throw new IllegalArgumentException("Unknown field: " + fieldName + " for entity " + metadata.getTableName());
+			throw new IllegalArgumentException(
+					"Unknown field: " + fieldName + " for entity " + metadata.getTableName());
 		}
 
 		return DSL.field(DSL.name(getEffectiveAlias(), column.getColumnName()));
@@ -647,17 +695,11 @@ public class QueryBuilder<E> {
 			for (Field<?> field : node.selectedFields) {
 
 				String columnName = field.getName();
-				ColumnMetadata column = node.metadata.getColumns()
-						.values()
-						.stream()
+				String fieldName = node.metadata.getColumns().values().stream()
 						.filter(c -> c.getColumnName().equals(columnName))
+						.map(ColumnMetadata::getFieldName)
 						.findFirst()
-						.orElseThrow(() -> new IllegalArgumentException(
-								"Unknown column: " + columnName
-										+ " for entity "
-										+ node.metadata.getTableName()));
-
-				String fieldName = column.getFieldName();
+						.orElse(columnName);
 				String fieldAlias = nodeAlias + "_" + columnName;
 
 				Object value = record.get(fieldAlias);
@@ -690,10 +732,12 @@ public class QueryBuilder<E> {
 		for (String relationshipName : node.countChildren.keySet()) {
 
 			String columnName = relationshipName + "_count";
-			Object value = record.get(columnName);
+			Object value = record.get(countFieldAlias(node, relationshipName));
 
 			if (value != null) {
-				target.put(Pattern.compile("_(.)").matcher(columnName).replaceAll(match -> match.group(1).toUpperCase()), value);
+				target.put(
+						Pattern.compile("_(.)").matcher(columnName).replaceAll(match -> match.group(1).toUpperCase()),
+						value);
 			}
 		}
 	}
@@ -710,57 +754,71 @@ public class QueryBuilder<E> {
 				continue;
 			}
 
-			Map<String, Object> childData = new LinkedHashMap<>();
-
-			extractNodeFields(record, child, childData);
-
-			if (isEmptyEntity(childData)) {
+			String primaryKeyField = resolvePrimaryKeyFieldName(child.metadata);
+			String childIdField = child.getEffectiveAlias() + "_" + resolvePrimaryKeyColumn(child.metadata);
+			// A missing ID column must fail; a null ID represents an absent LEFT JOIN row.
+			Object childId = record.get(childIdField);
+			if (childId == null) {
 				continue;
 			}
 
-			extractChildren(record, child, childData);
+			Map<String, Object> childData = new LinkedHashMap<>();
+			extractNodeFields(record, child, childData);
 
-			if (relationship.getType() == RelationshipType.ONE_TO_MANY || relationship.getType() == RelationshipType.MANY_TO_MANY) {
+			if (relationship.getType() == RelationshipType.ONE_TO_MANY
+					|| relationship.getType() == RelationshipType.MANY_TO_MANY) {
 
 				@SuppressWarnings("unchecked")
-				List<Map<String, Object>> relatedList = (List<Map<String, Object>>) parentData.computeIfAbsent(relationshipName, k -> new ArrayList<>());
+				List<Map<String, Object>> relatedList = (List<Map<String, Object>>) parentData
+						.computeIfAbsent(relationshipName, k -> new ArrayList<>());
 
-				Object childId = childData.get(resolvePrimaryKeyFieldName(child.metadata));
+				Map<String, Object> existingChild = findEntity(relatedList, childId, primaryKeyField);
 
-				if (!containsEntity(relatedList, childId)) {
+				if (existingChild == null) {
 					relatedList.add(childData);
+				} else {
+					existingChild.putAll(childData);
+					childData = existingChild;
 				}
 			} else {
-				parentData.put(relationshipName, childData);
+				@SuppressWarnings("unchecked")
+				Map<String, Object> existingChild = (Map<String, Object>) parentData.get(relationshipName);
+
+				if (existingChild == null) {
+					parentData.put(relationshipName, childData);
+				} else {
+					existingChild.putAll(childData);
+					childData = existingChild;
+				}
 			}
+
+			// Merge descendants into the retained child across all rows of the join.
+			extractChildren(record, child, childData);
 		}
 	}
 
-	private boolean isEmptyEntity(Map<String, Object> entity) {
-		return entity == null || entity.isEmpty();
-	}
-
-	private boolean containsEntity(List<Map<String, Object>> entities, Object id) {
+	private Map<String, Object> findEntity(List<Map<String, Object>> entities, Object id, String primaryKeyField) {
 		if (id == null) {
-			return false;
+			return null;
 		}
 
 		for (Map<String, Object> entity : entities) {
-			Object existingId = entity.get("id");
+			Object existingId = entity.get(primaryKeyField);
 
 			if (id.equals(existingId)) {
-				return true;
+				return entity;
 			}
 		}
 
-		return false;
+		return null;
 	}
 
 	private String resolvePrimaryKeyColumn(EntityMetadata entityMetadata) {
 		ColumnMetadata id = entityMetadata.getColumns().get("id");
 
 		if (id == null) {
-			throw new IllegalStateException("Entity " + entityMetadata.getTableName() + " does not contain an 'id' field.");
+			throw new IllegalStateException(
+					"Entity " + entityMetadata.getTableName() + " does not contain an 'id' field.");
 		}
 
 		return id.getColumnName();

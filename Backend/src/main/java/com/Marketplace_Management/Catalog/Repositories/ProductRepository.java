@@ -67,9 +67,10 @@ public class ProductRepository implements IProductRepository {
                     query.where("vendorId", "=", command.getVendorId());
                 })
                 .when(command.getSearch() != null, query -> {
-                    query.where("name", "like", "%" + command.getSearch() + "%")
+                    query.whereGroup(group -> group
+                            .where("name", "like", "%" + command.getSearch() + "%")
                             .orWhere("variants.name", "like", "%" + command.getSearch() + "%")
-                            .orWhere("brand.name", "like", "%" + command.getSearch() + "%");
+                            .orWhere("brand.name", "like", "%" + command.getSearch() + "%"));
                 })
                 .when(command.getSortBy() != null && command.getSortOrder() != null, query -> {
                     query.orderBy(command.getSortBy(), command.getSortOrder());
