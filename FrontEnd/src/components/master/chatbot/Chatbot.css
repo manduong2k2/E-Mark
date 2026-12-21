@@ -330,16 +330,18 @@
   scroll-behavior: smooth;
 }
 
-/* Scrollbar styling */
-.chat-body::-webkit-scrollbar {
-  width: 5px;
+/* Hide scrollbars throughout the widget while keeping scrolling enabled. */
+.chatbot-widget,
+.chatbot-widget * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-.chat-body::-webkit-scrollbar-track {
-  background: transparent;
-}
-.chat-body::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 10px;
+
+.chatbot-widget::-webkit-scrollbar,
+.chatbot-widget *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Message Bubbles */
@@ -387,6 +389,7 @@
 .msg-content {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 4px;
 }
 

@@ -6,7 +6,7 @@ import java.util.UUID;
 import com.Marketplace_Management.Shared.Events.DomainEvent;
 
 public class ProductDeletedEvent extends DomainEvent implements Serializable {
-    private UUID productId;
+    private final UUID productId;
 
     public ProductDeletedEvent(UUID productId) {
         super();

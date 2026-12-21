@@ -1,8 +1,11 @@
 .chatbot-brand-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-height: 400px;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  max-height: 280px;
+  overflow-x: hidden;
   overflow-y: auto;
   padding: 4px 0;
 }
@@ -23,7 +26,8 @@
 .chatbot-brand-list-container {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  min-width: 0;
+  gap: 6px;
 }
 
 .chatbot-empty-state {

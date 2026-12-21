@@ -6,8 +6,8 @@ import java.util.UUID;
 import com.Marketplace_Management.Shared.Events.DomainEvent;
 
 public class ProductOutStockEvent extends DomainEvent implements Serializable{
-    private UUID productId;
-    private String newStatus;
+    private final UUID productId;
+    private final String newStatus;
     
     public ProductOutStockEvent(UUID productId, String newStatus) {
         super();
