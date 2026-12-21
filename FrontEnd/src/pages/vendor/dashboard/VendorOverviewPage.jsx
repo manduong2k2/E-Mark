@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { AdminContext } from '../../../contexts/AdminContext';
 import { productService } from '../../../services/productService';
 import { useApiQuery, formatCurrency } from '../../admin/shared/adminUiUtils';
 import { EmptyState, Pill } from '../../admin/shared/AdminUi';
@@ -24,10 +25,11 @@ function StatCard({ icon, tone, label, value, hint, to }) {
 
 export default function VendorOverviewPage() {
   const { vendor } = useVendor();
+  const isAdmin = Boolean(useContext(AdminContext).admin);
 
   const { response, loading } = useApiQuery(
     () => productService.getAll({ vendorId: vendor.id, page: 0, size: 999 }),
-    `vendor-products-${vendor.id}`
+    `vendor-products-${vendor.id}-${isAdmin}`
   );
   const products = useMemo(() => (response?.ok ? response.data?.data || [] : []), [response]);
 
@@ -35,10 +37,10 @@ export default function VendorOverviewPage() {
     const stocks = products.map(p => (p.variants || []).reduce((sum, v) => sum + (Number(v.stock) || 0), 0));
     return {
       total: products.length,
-      published: products.filter(p => p.status === 'PUBLISHED').length,
+      published: isAdmin ? products.filter(p => p.status === 'PUBLISHED').length : null,
       lowStock: stocks.filter(stock => stock <= LOW_STOCK).length,
     };
-  }, [products]);
+  }, [products, isAdmin]);
 
   const pendingOrders = SAMPLE_ORDERS.filter(o => TO_HANDLE.includes(o.status)).length;
   const revenue = SAMPLE_ORDERS.filter(o => o.status === 'COMPLETED').reduce((sum, o) => sum + orderTotal(o), 0);
@@ -47,7 +49,7 @@ export default function VendorOverviewPage() {
     <div className="vendor-page">
       <div className="vendor-stats">
         <StatCard icon="bi-box-seam" tone="accent" label="Products" value={loading ? '…' : stats.total}
-          hint={loading ? null : `${stats.published} published`} to="/my-vendor/products" />
+          hint={loading || stats.published == null ? null : `${stats.published} published`} to="/my-vendor/products" />
         <StatCard icon="bi-exclamation-triangle" tone="warning" label="Low stock" value={loading ? '…' : stats.lowStock}
           hint={`${LOW_STOCK} units or fewer`} to="/my-vendor/products" />
         <StatCard icon="bi-receipt" tone="info" label="Orders to handle" value={pendingOrders} hint="Sample data" to="/my-vendor/orders" />

@@ -47,7 +47,7 @@ function ProductDetail({ id }) {
   return <main className="product-detail-page">
     <div className="product-detail-breadcrumb"><button onClick={() => navigate(-1)}><i className="fa-solid fa-arrow-left" /> Back</button><span>/</span><span>{product.name}</span></div>
     <section className="product-detail-card">
-      <div className="product-detail-gallery"><div className="product-detail-main-image"><img src={currentImage} alt={product.name} onError={e => { e.currentTarget.src = defaultProductImage; }} />{product.status === 'PUBLISHED' && <span className="product-detail-badge">Published</span>}</div>
+      <div className="product-detail-gallery"><div className="product-detail-main-image"><img src={currentImage} alt={product.name} onError={e => { e.currentTarget.src = defaultProductImage; }} /></div>
         {images.length > 1 && <div className="product-detail-thumbnails">{images.map((image, index) => <button key={image} className={index === activeImage ? 'active' : ''} onClick={() => setActiveImage(index)}><img src={image} alt={`${product.name} ${index + 1}`} /></button>)}</div>}</div>
       <div className="product-detail-content"><div className="product-detail-eyebrow">{product.brand?.name || 'Sản phẩm'} {product.categories?.length > 0 && ` · ${product.categories[0].name}`}</div>
         <h1>{product.name}</h1><div className="product-detail-rating"><i className="fa-solid fa-star" /> Authentic product <span>•</span> {variants.length} variant{variants.length === 1 ? '' : 's'}</div>

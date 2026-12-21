@@ -1,6 +1,7 @@
 // /my-vendor/products — the store's products (admin-style table).
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AdminContext } from '../../../contexts/AdminContext';
 import { productService } from '../../../services/productService';
 import { ConfirmDialog, EmptyState, Pagination, Pill, SearchBox } from '../../admin/shared/AdminUi';
 import { formatCurrency, useApiQuery } from '../../admin/shared/adminUiUtils';
@@ -35,6 +36,7 @@ function ProductThumb({ product }) {
 
 export default function VendorProductsPage() {
   const { vendor } = useVendor();
+  const isAdmin = Boolean(useContext(AdminContext).admin);
   const navigate = useNavigate();
   const sellable = canSell(vendor);
 
@@ -47,21 +49,24 @@ export default function VendorProductsPage() {
   // A store's catalog is small: load it once, filter and paginate in the browser
   const { response, loading, reload } = useApiQuery(
     () => productService.getAll({ vendorId: vendor.id, page: 0, size: 999 }),
-    `vendor-products-${vendor.id}`
+    `vendor-products-${vendor.id}-${isAdmin}`
   );
   const products = useMemo(() => (response?.ok ? response.data?.data || [] : []), [response]);
   const failed = !loading && response && !response.ok;
 
   const counts = useMemo(() => {
+    if (!isAdmin) return null;
     const result = { ALL: products.length };
-    products.forEach(p => { result[p.status] = (result[p.status] || 0) + 1; });
+    products.forEach(p => {
+      if (p.status != null) result[p.status] = (result[p.status] || 0) + 1;
+    });
     return result;
-  }, [products]);
+  }, [products, isAdmin]);
 
   const filtered = useMemo(() => products.filter(p =>
-    (status === 'ALL' || p.status === status)
+    (!counts || status === 'ALL' || p.status === status)
     && matchesSearch(`${p.name} ${p.brand?.name || ''} ${(p.variants || []).map(v => v.name).join(' ')}`, search)
-  ), [products, status, search]);
+  ), [products, counts, status, search]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, totalPages - 1);
@@ -102,20 +107,22 @@ export default function VendorProductsPage() {
       <div className="vendor-section-head">
         <div>
           <h2>Products</h2>
-          <p className="admin-ui-muted">Everything your store sells. Customers only see published products.</p>
+          <p className="admin-ui-muted">Everything your store sells.</p>
         </div>
         {addButton}
       </div>
 
       <div className="admin-ui-toolbar">
         <SearchBox value={search} onChange={changeFilter(setSearch)} placeholder="Search by name, brand or variant…" />
-        <div className="admin-ui-segmented" role="tablist" aria-label="Filter by status">
-          {FILTERS.map(([value, label]) => (
-            <button key={value} type="button" className={status === value ? 'active' : ''} onClick={() => changeFilter(setStatus)(value)}>
-              {label} <span className="vendor-count">{counts[value] || 0}</span>
-            </button>
-          ))}
-        </div>
+        {counts && (
+          <div className="admin-ui-segmented" role="tablist" aria-label="Filter by status">
+            {FILTERS.map(([value, label]) => (
+              <button key={value} type="button" className={status === value ? 'active' : ''} onClick={() => changeFilter(setStatus)(value)}>
+                {label} <span className="vendor-count">{counts[value] || 0}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="admin-ui-card">
@@ -132,7 +139,7 @@ export default function VendorProductsPage() {
             {sellable && <div className="vendor-empty-action">{addButton}</div>}
           </EmptyState>
         ) : filtered.length === 0 ? (
-          <EmptyState icon="bi-search" title="No matching products" text="Try another search or status." />
+          <EmptyState icon="bi-search" title="No matching products" text="Try another search." />
         ) : (
           <>
             <div className="admin-ui-table-wrap">
@@ -143,7 +150,7 @@ export default function VendorProductsPage() {
                     <th>Variants</th>
                     <th>Price</th>
                     <th>Stock</th>
-                    <th>Status</th>
+                    {counts && <th>Status</th>}
                     <th className="admin-ui-col-actions"><span className="visually-hidden">Actions</span></th>
                   </tr>
                 </thead>
@@ -164,7 +171,7 @@ export default function VendorProductsPage() {
                         <td>{product.variants?.length || 0}</td>
                         <td className="vendor-nowrap">{priceRange(product.variants)}</td>
                         <td><StockPill stock={totalStock(product.variants)} /></td>
-                        <td><Pill tone={productStatus.tone}>{productStatus.label}</Pill></td>
+                        {counts && <td><Pill tone={productStatus.tone}>{productStatus.label}</Pill></td>}
                         <td className="admin-ui-col-actions" onClick={(e) => e.stopPropagation()}>
                           <Link to={`/product/${product.id}`} className="admin-ui-icon-btn" title="View in store" aria-label="View in store">
                             <i className="bi bi-eye"></i>

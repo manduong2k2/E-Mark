@@ -35,10 +35,12 @@ public class QueryBuilder<E> {
 	private EntityMetadata metadata;
 	private String alias;
 	private String path;
-	private Field<?>[] selectedFields;
+	// Each output column has one slot. Only string paths follow later table alias changes.
+	private record Selection(String path, Field<?> field) {}
+
 	@lombok.Getter(lombok.AccessLevel.NONE)
 	@lombok.Setter(lombok.AccessLevel.NONE)
-	private String[] selectedNames;
+	private Map<String, Selection> selections = new LinkedHashMap<>();
 	private Condition condition;
 	private final ObjectMapper objectMapper;
 	private boolean countMode;
@@ -137,8 +139,7 @@ public class QueryBuilder<E> {
 	// =========================================================
 
 	public QueryBuilder<E> select(String... fields) {
-		selectedFields = Arrays.stream(fields).map(this::resolveField).toArray(Field<?>[]::new);
-		selectedNames = fields.clone();
+		selections = resolveSelections(fields);
 		return this;
 	}
 
@@ -149,19 +150,67 @@ public class QueryBuilder<E> {
 	}
 
 	public void setSelectedFields(Field<?>[] fields) {
-		selectedFields = fields;
-		selectedNames = null;
+		selections.clear();
+		if (fields != null) {
+			addSelect(fields);
+		}
+	}
+
+	public Field<?>[] getSelectedFields() {
+		return selections.isEmpty() ? null : projectionFields();
+	}
+
+	private Map<String, Selection> resolveSelections(String[] fields) {
+		Map<String, Selection> resolved = new LinkedHashMap<>();
+		for (String path : fields) {
+			Field<?> field = resolveField(path);
+			resolved.putIfAbsent(field.getName(), new Selection(path, field));
+		}
+		return resolved;
+	}
+
+	/** Appends to the explicit selection, keeping the first occurrence of each output name. */
+	public QueryBuilder<E> addSelect(String... fields) {
+		resolveSelections(fields).forEach(selections::putIfAbsent);
+		return this;
+	}
+
+	public QueryBuilder<E> addSelect(Field<?>... fields) {
+		for (Field<?> field : fields) {
+			selections.putIfAbsent(field.getName(), new Selection(null, field));
+		}
+		return this;
+	}
+
+	/** Removes entity fields or expression aliases. Without select(), starts from all entity columns. */
+	public QueryBuilder<E> removeSelect(String... fields) {
+		var current = selections.isEmpty()
+				? resolveSelections(metadata.getColumns().keySet().toArray(String[]::new))
+				: selections;
+		List<String> columns = Arrays.stream(fields)
+				.map(name -> current.containsKey(name) ? name : resolveField(name).getName())
+				.toList();
+		if (columns.containsAll(current.keySet())) {
+			throw new IllegalArgumentException("Cannot remove all selected fields");
+		}
+		current.keySet().removeAll(columns);
+		selections = current;
+		return this;
+	}
+
+	public QueryBuilder<E> removeSelect(Field<?>... fields) {
+		return removeSelect(Arrays.stream(fields).map(Field::getName).toArray(String[]::new));
 	}
 
 	Field<?>[] projectionFields() {
-		if (selectedFields == null || selectedFields.length == 0) {
+		if (selections.isEmpty()) {
 			return metadata.getColumns().values().stream()
 					.map(column -> DSL.field(DSL.name(getEffectiveAlias(), column.getColumnName())))
 					.toArray(Field<?>[]::new);
 		}
-		// Resolve string paths with the final aliases. Native jOOQ expressions own their qualifiers.
-		return selectedNames == null ? selectedFields
-				: Arrays.stream(selectedNames).map(this::resolveField).toArray(Field<?>[]::new);
+		return selections.values().stream()
+				.map(selection -> selection.path() == null ? selection.field() : resolveField(selection.path()))
+				.toArray(Field<?>[]::new);
 	}
 
 	// =========================================================
@@ -324,7 +373,7 @@ public class QueryBuilder<E> {
 			return query;
 		}
 
-		addSelect(query);
+		applySelect(query);
 		query.addFrom(rootTable);
 		addJoins(query, rootTable, metadata, this);
 
@@ -437,7 +486,7 @@ public class QueryBuilder<E> {
 		return query.fetch(pageId);
 	}
 
-	private void addSelect(SelectQuery<?> query) {
+	private void applySelect(SelectQuery<?> query) {
 
 		if (countMode) {
 			query.addSelect(
@@ -690,11 +739,10 @@ public class QueryBuilder<E> {
 	private void extractNodeFields(org.jooq.Record record, QueryBuilder<?> node, Map<String, Object> target) {
 		String nodeAlias = node.getEffectiveAlias();
 
-		if (node.selectedFields != null && node.selectedFields.length > 0) {
+		if (!node.selections.isEmpty()) {
 
-			for (Field<?> field : node.selectedFields) {
+			for (String columnName : node.selections.keySet()) {
 
-				String columnName = field.getName();
 				String fieldName = node.metadata.getColumns().values().stream()
 						.filter(c -> c.getColumnName().equals(columnName))
 						.map(ColumnMetadata::getFieldName)

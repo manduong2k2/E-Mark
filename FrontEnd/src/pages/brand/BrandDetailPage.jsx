@@ -67,9 +67,7 @@ function BrandDetailsProductCard({ product, onChoose, loadingOptions }) {
     .map((v) => Number(v.price));
   const minPrice = prices.length ? Math.min(...prices) : null;
   const hasRange = prices.length > 1 && minPrice !== Math.max(...prices);
-  const inStock =
-    !['ARCHIVED', 'OUT_OF_STOCK'].includes(product.status) &&
-    variants.some((v) => Number(v.stock) > 0);
+  const inStock = variants.some((v) => Number(v.stock) > 0);
   return (
     <article className="brand-details-card">
       <Link

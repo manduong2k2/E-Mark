@@ -187,33 +187,6 @@
   border-radius: 20px;
 }
 
-.popup-status-badge {
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.popup-status-badge.published {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.popup-status-badge.draft {
-  background: #fef3c7;
-  color: #b45309;
-}
-
-.popup-status-badge .popup-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
 .popup-product-title {
   font-size: 1.65rem;
   font-weight: 800;

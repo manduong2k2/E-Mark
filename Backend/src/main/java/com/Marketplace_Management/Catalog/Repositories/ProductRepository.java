@@ -5,12 +5,14 @@ import org.springframework.stereotype.Repository;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import com.Marketplace_Management.Catalog.Constants.ProductStatusEnum;
 import com.Marketplace_Management.Catalog.Contracts.IProductRepository;
 import com.Marketplace_Management.Catalog.DTOs.Commands.Product.GetListProductCommand;
 import com.Marketplace_Management.Catalog.DTOs.Response.ProductShortResponse;
 import com.Marketplace_Management.Catalog.Entities.Product;
 import com.Marketplace_Management.Catalog.Entities.ProductVariant;
 import com.Marketplace_Management.Shared.DTOs.Responses.PaginatedResponse;
+import com.Marketplace_Management.Shared.Security.SecurityUtils;
 import com.Marketplace_Management.Shared.Utils.QueryBuilder.EntityMetadataRegistry;
 import com.Marketplace_Management.Shared.Utils.QueryBuilder.QueryBuilder;
 
@@ -41,10 +43,12 @@ public class ProductRepository implements IProductRepository {
 
     @Override
     public PaginatedResponse<ProductShortResponse> findAll(GetListProductCommand command) {
+        boolean isAdmin = SecurityUtils.isAdmin();
 
         QueryBuilder<?> queryBuilder = new QueryBuilder<>(dslContext, metadataRegistry, objectMapper);
         queryBuilder.query(Product.class)
                 .select("id", "name", "status")
+                .when(!isAdmin, query -> query.where("status", "=", ProductStatusEnum.PUBLISHED.name()))
                 .with("brand", brand -> {
                     brand.select("id", "name");
                 })

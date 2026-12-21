@@ -154,10 +154,6 @@ function ProductVariantPopup({ product, initialVariantId, onClose }) {
           <div className="popup-product-details">
             <div className="popup-header-meta">
               <span className="popup-brand-badge">{product.brand?.name || 'Brand'}</span>
-              <span className={`popup-status-badge ${product.status?.toLowerCase() === 'published' ? 'published' : 'draft'}`}>
-                <span className="popup-dot"></span>
-                <span>{product.status || 'DRAFT'}</span>
-              </span>
             </div>
 
             <h2 className="popup-product-title">{product.name}</h2>

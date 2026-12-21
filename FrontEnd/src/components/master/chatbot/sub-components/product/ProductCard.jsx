@@ -15,7 +15,7 @@ const ProductCard = ({ product }) => {
     }
   };
 
-  const stock = product.variants.reduce((total, variant) => total += variant.stock, 0);
+  const stock = (product.variants ?? []).reduce((total, variant) => total + (variant.stock ?? 0), 0);
 
   return (
     <div className="chatbot-product-card" onClick={handleCardClick} style={{ cursor: 'pointer' }}>
@@ -41,12 +41,9 @@ const ProductCard = ({ product }) => {
             }).format(price)}
           </p>
         )}
-        {product.status && (
-          <p className="product-card-stock mb-0">{
-            stock > 0 ? stock + ' IN-STOCK' : 
-            'SOLD-OUT'
-          }</p>
-        )}
+        <p className="product-card-stock mb-0">
+          {stock > 0 ? stock + ' IN-STOCK' : 'SOLD-OUT'}
+        </p>
       </div>
     </div>
   );

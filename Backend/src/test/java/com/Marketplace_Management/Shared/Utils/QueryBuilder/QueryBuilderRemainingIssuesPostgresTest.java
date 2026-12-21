@@ -239,6 +239,19 @@ class QueryBuilderRemainingIssuesPostgresTest {
     }
 
     @Test
+    void incrementalSelectionsMapExpressionsAndChildFieldsWithFinalAliases() {
+        var upperName = DSL.upper(DSL.field(DSL.name("r", "name"), String.class)).as("displayName");
+        var row = query().select("id").addSelect(upperName).addSelect("name").alias("r")
+                .with("items", item -> item.select("id", "name").removeSelect("name")
+                        .addSelect(DSL.inline("child").as("label")).alias("i"))
+                .get(1, 0).getFirst();
+
+        assertEquals("Phone", row.get("name"));
+        assertEquals("PHONE", row.get("displayName"));
+        assertEquals(Map.of("id", 10, "label", "child"), child(row, "items", 10));
+    }
+
+    @Test
     void stringSelectionUsesTheFinalTableAliasAndStillValidatesNames() {
         assertThrows(IllegalArgumentException.class, () -> query().select("notAnEntityField"));
         assertEquals(Map.of("id", 1, "name", "Phone"),
